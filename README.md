@@ -147,7 +147,9 @@ Powered asynchronously by [`Footagesus/Icons`](https://github.com/Footagesus/Ico
 
 | Method / Feature | Description |
 | :--- | :--- |
-| `LazySunset:CreateWindow(opts)` | Creates main window (`Title`, `Subtitle`, `Icon`, `Theme`, `Mode`, `GlassTransparency`, `Size`, `Scale`, `CornerRadius`, `BackgroundImage`, `BackgroundGradient`, `ToggleUIKeybind`, `SecureMode`, `Virtualize`, `Favorites`, `OpenButton`, `ConfigurationSaving`, `KeySystem`, `KeySettings`). |
+| `LazySunset:CreateWindow(opts)` | Creates main window (`Title`, `Subtitle`, `Icon`, `Theme`, `Mode`, `GlassTransparency`, `Size`, `Scale`, `CornerRadius`, `DisplayOrder`/`ZIndex`, `UnlockMouse`, `BackgroundImage`, `BackgroundGradient`, `ToggleUIKeybind`, `SecureMode`, `Virtualize`, `Favorites`, `OpenButton`, `ConfigurationSaving`, `KeySystem`, `KeySettings`). |
+| `Window:SetUnlockMouse(bool)` | Enables/disables native `Modal` cursor unlocking in FPS/First-Person games while the GUI is visible. |
+| `Window:SetDisplayOrder(n)` | Sets `ScreenGui.DisplayOrder` (`SetZIndex` alias) to layer the GUI above or below other interfaces. |
 | `Window:CreateTab(opts)` | Adds a sidebar tab with glowing active indicator bar. |
 | `Tab:CreateSubTab(opts)` | Adds horizontal segmented MD3 sub-tabs below the page title. |
 | `Window:Notify(opts)` | Displays stacked animated MD3 toast (`Title`, `Content`, `Type`: `"Info"|"Success"|"Warning"|"Error"`, `Duration`, `Icon`). |

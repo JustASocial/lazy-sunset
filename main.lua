@@ -2051,6 +2051,46 @@ local function InitContextMenu(win)
             })
         end
 
+        if element.Customize then
+            table_insert(actions, {
+                Label = (element._customStyle and element._customStyle.Mode == "Glass") and "Card: Standard" or "Card: Glass",
+                Icon = "sparkles",
+                Fn = function()
+                    local nextM = (element._customStyle and element._customStyle.Mode == "Glass") and "Standard" or "Glass"
+                    element:Customize({ Mode = nextM })
+                end,
+            })
+            table_insert(actions, {
+                Label = "Accent: Theme / Random",
+                Icon = "palette",
+                Fn = function()
+                    local hRand = math_random()
+                    element:Customize({ AccentColor = Color3_fromHSV(hRand, 0.72, 0.92) })
+                end,
+            })
+        end
+
+        if element.Lock and element.Unlock then
+            table_insert(actions, {
+                Label = element.Locked and "Unlock Element" or "Lock Element",
+                Icon = element.Locked and "unlock" or "lock",
+                Fn = function()
+                    if element.Locked then element:Unlock() else element:Lock() end
+                end,
+            })
+        end
+
+        if element.SetVisible then
+            table_insert(actions, {
+                Label = "Hide Element",
+                Icon = "eye",
+                Fn = function()
+                    element:SetVisible(false)
+                    win:Notify({ Title = element.Title, Content = "Hidden (use Command Palette to jump/restore)", Duration = 2.5 })
+                end,
+            })
+        end
+
         for i, act in ipairs(actions) do
             local btn = UI.Create("TextButton", {
                 Size = UDim2_new(1, 0, 0, 32),
@@ -2499,65 +2539,106 @@ local function RunKeySystem(win, keyOpts, onUnlocked)
     local card = UI.Create("Frame", {
         Name = "KeySystemModal",
         AnchorPoint = Vector2_new(0.5, 0.5),
-        Position = UDim2_fromScale(0.5, 0.5),
-        Size = UDim2_fromOffset(400, 0),
+        Position = UDim2_fromScale(0.5, 0.54),
+        Size = UDim2_fromOffset(420, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
+        ClipsDescendants = true,
         ZIndex = 100,
         Parent = win.ScreenGui,
     })
-    UI.Corner(card, 18)
-    local stroke = UI.Stroke(card, nil, 1, 0.2)
+    UI.Corner(card, 20)
+    local stroke = UI.Stroke(card, nil, 1.2, 0.18)
     AttachSurfaceStyle(win, card, stroke, "Surface", 0)
-    UI.Padding(card, 22, 22, 20, 22)
-    UI.List(card, Enum.FillDirection.Vertical, 12)
 
-    local head = UI.Create("Frame", {
-        Size = UDim2_new(1, 0, 0, 34),
+    local ksModalBtn = UI.Create("TextButton", {
+        Size = UDim2_fromOffset(0, 0),
+        BackgroundTransparency = 1,
+        Text = "",
+        Modal = win.UnlockMouse == true,
+        ZIndex = 99,
+        Parent = card,
+    })
+
+    local accentBanner = UI.Create("Frame", {
+        Size = UDim2_new(1, 0, 0, 4),
+        BorderSizePixel = 0,
+        ZIndex = 102,
+        Parent = card,
+    })
+    BindTheme(win, accentBanner, { BackgroundColor3 = "Primary" })
+
+    local ksBody = UI.Create("Frame", {
+        Position = UDim2_fromOffset(0, 4),
+        Size = UDim2_new(1, 0, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundTransparency = 1,
         ZIndex = 101,
         Parent = card,
     })
+    UI.Padding(ksBody, 20, 22, 20, 22)
+    UI.List(ksBody, Enum.FillDirection.Vertical, 12)
+    TweenManager.Play(card, Tweens.Standard, { Position = UDim2_fromScale(0.5, 0.5) }, "ks_in")
+
+    local head = UI.Create("Frame", {
+        Size = UDim2_new(1, 0, 0, 38),
+        BackgroundTransparency = 1,
+        ZIndex = 101,
+        Parent = ksBody,
+    })
     local badge = UI.Create("Frame", {
-        Size = UDim2_fromOffset(32, 32),
+        Size = UDim2_fromOffset(36, 36),
+        ZIndex = 101,
         Parent = head,
     })
-    UI.Corner(badge, 10)
+    UI.Corner(badge, 11)
     BindTheme(win, badge, { BackgroundColor3 = "PrimaryContainer" })
     local keyIc = UI.Create("ImageLabel", {
         AnchorPoint = Vector2_new(0.5, 0.5),
         Position = UDim2_fromScale(0.5, 0.5),
         Size = UDim2_fromOffset(18, 18),
         BackgroundTransparency = 1,
+        ZIndex = 102,
         Parent = badge,
     })
     BindTheme(win, keyIc, { ImageColor3 = "OnPrimaryContainer" })
-    Icons.Apply(keyIc, "key")
+    Icons.Apply(keyIc, "shield")
 
     local titleLbl = UI.Create("TextLabel", {
-        Position = UDim2_fromOffset(42, 0),
-        Size = UDim2_new(1, -74, 0, 20),
+        Position = UDim2_fromOffset(46, 0),
+        Size = UDim2_new(1, -50, 0, 20),
         BackgroundTransparency = 1,
         Font = Enum.Font.GothamBold,
         Text = keyOpts.Title or T("KeySystemTitle"),
         TextSize = 16,
         TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 101,
         Parent = head,
     })
     BindTheme(win, titleLbl, { TextColor3 = "OnSurface" })
 
     local subLbl = UI.Create("TextLabel", {
-        Position = UDim2_fromOffset(42, 18),
-        Size = UDim2_new(1, -74, 0, 14),
+        Position = UDim2_fromOffset(46, 20),
+        Size = UDim2_new(1, -50, 0, 14),
         BackgroundTransparency = 1,
         Font = Enum.Font.Gotham,
         Text = keyOpts.Subtitle or win.Title,
         TextSize = 11,
         TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 101,
         Parent = head,
     })
     BindTheme(win, subLbl, { TextColor3 = "OnSurfaceVariant" })
 
     if keyOpts.Note or keyOpts.KeyNote then
+        local noteBox = UI.Create("Frame", {
+            Size = UDim2_fromScale(1, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            ZIndex = 101,
+            Parent = ksBody,
+        })
+        UI.Corner(noteBox, 10)
+        UI.Padding(noteBox, 8, 10, 8, 10)
+        BindTheme(win, noteBox, { BackgroundColor3 = "SurfaceContainerLow" })
         local noteLbl = UI.Create("TextLabel", {
             Size = UDim2_fromScale(1, 0),
             AutomaticSize = Enum.AutomaticSize.Y,
@@ -2567,22 +2648,35 @@ local function RunKeySystem(win, keyOpts, onUnlocked)
             TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextWrapped = true,
-            Parent = card,
+            ZIndex = 102,
+            Parent = noteBox,
         })
         BindTheme(win, noteLbl, { TextColor3 = "OnSurfaceVariant" })
     end
 
     local inputWrap = UI.Create("Frame", {
         Size = UDim2_new(1, 0, 0, 42),
-        Parent = card,
+        ZIndex = 101,
+        Parent = ksBody,
     })
     UI.Corner(inputWrap, 12)
     local inStroke = UI.Stroke(inputWrap, nil, 1, 0.25)
     AttachSurfaceStyle(win, inputWrap, inStroke, "SurfaceContainer", 0)
 
+    local inIc = UI.Create("ImageLabel", {
+        AnchorPoint = Vector2_new(0, 0.5),
+        Position = UDim2_new(0, 12, 0.5, 0),
+        Size = UDim2_fromOffset(15, 15),
+        BackgroundTransparency = 1,
+        ZIndex = 102,
+        Parent = inputWrap,
+    })
+    BindTheme(win, inIc, { ImageColor3 = "Primary" })
+    Icons.Apply(inIc, "key")
+
     local keyBox = UI.Create("TextBox", {
-        Position = UDim2_fromOffset(12, 0),
-        Size = UDim2_new(1, -24, 1, 0),
+        Position = UDim2_fromOffset(34, 0),
+        Size = UDim2_new(1, -46, 1, 0),
         BackgroundTransparency = 1,
         Font = Enum.Font.GothamMedium,
         PlaceholderText = T("KeySystemPlaceholder"),
@@ -2590,6 +2684,7 @@ local function RunKeySystem(win, keyOpts, onUnlocked)
         TextSize = 13,
         TextXAlignment = Enum.TextXAlignment.Left,
         ClearTextOnFocus = false,
+        ZIndex = 102,
         Parent = inputWrap,
     })
     BindTheme(win, keyBox, { TextColor3 = "OnSurface", PlaceholderColor3 = "OnSurfaceVariant" })
@@ -2602,13 +2697,15 @@ local function RunKeySystem(win, keyOpts, onUnlocked)
         TextSize = 11,
         TextXAlignment = Enum.TextXAlignment.Left,
         Visible = false,
-        Parent = card,
+        ZIndex = 101,
+        Parent = ksBody,
     })
 
     local btnRow = UI.Create("Frame", {
         Size = UDim2_new(1, 0, 0, 36),
         BackgroundTransparency = 1,
-        Parent = card,
+        ZIndex = 101,
+        Parent = ksBody,
     })
     UI.List(btnRow, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
 
@@ -2688,7 +2785,8 @@ local function InitOpenButton(win, cfg)
     local btnH = isMobile and 42 or 38
     local btn = UI.Create("TextButton", {
         Name = "OpenButton",
-        Position = cfg.Position or UDim2_fromOffset(18, 18),
+        AnchorPoint = cfg.AnchorPoint or Vector2_new(0.5, 0),
+        Position = cfg.Position or UDim2_new(0.5, 0, 0, 12),
         Size = UDim2_fromOffset(0, btnH),
         AutomaticSize = Enum.AutomaticSize.X,
         AutoButtonColor = false,
@@ -3713,6 +3811,7 @@ local function CreateTitleDescBlock(win, parent, handle, rightReserve)
         Size = UDim2_new(1, -(rightReserve or 0), 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundTransparency = 1,
+        ClipsDescendants = true,
         ZIndex = 11,
         Parent = parent,
     })
@@ -3744,19 +3843,21 @@ local function CreateTitleDescBlock(win, parent, handle, rightReserve)
     local titleRow = UI.Create("Frame", {
         Size = UDim2_new(1, 0, 0, 18),
         BackgroundTransparency = 1,
+        ClipsDescendants = true,
         ZIndex = 12,
         Parent = textStack,
     })
     UI.List(titleRow, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 
     local titleLbl = UI.Create("TextLabel", {
-        Size = UDim2_fromOffset(0, 18),
-        AutomaticSize = Enum.AutomaticSize.X,
+        Size = UDim2_new(1, 0, 0, 18),
+        AutomaticSize = Enum.AutomaticSize.None,
         BackgroundTransparency = 1,
         Font = win.FontSemibold or Enum.Font.GothamSemibold,
         Text = handle.Title,
         TextSize = 13,
         TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
         ZIndex = 12,
         Parent = titleRow,
     })
@@ -3866,6 +3967,7 @@ function LazySunset:CreateWindow(opts)
         Name = secureMode and Env.RandomName("LS") or "LazySunsetUI",
         ResetOnSpawn = false,
         ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+        DisplayOrder = opts.DisplayOrder or opts.ZIndex or 1000,
         IgnoreGuiInset = true,
     })
     sg:SetAttribute(tagAttr, true)
@@ -3893,6 +3995,8 @@ function LazySunset:CreateWindow(opts)
         FontSemibold = opts.FontSemibold or Enum.Font.GothamSemibold,
         FontBold = opts.FontBold or Enum.Font.GothamBold,
         Virtualize = opts.Virtualize ~= false,
+        UnlockMouse = opts.UnlockMouse ~= false,
+        DisplayOrder = opts.DisplayOrder or opts.ZIndex or 1000,
         Visible = true,
         Minimized = false,
         ScreenGui = sg,
@@ -3929,6 +4033,18 @@ function LazySunset:CreateWindow(opts)
         Parent = mainFrame,
     })
     win._winAnimScale = winScaleObj
+
+    -- Native Roblox Modal unlocker (unlocks mouse in FPS/FirstPerson games while GUI is visible, zero idle loops)
+    local modalUnlocker = UI.Create("TextButton", {
+        Name = "CursorUnlocker",
+        Size = UDim2_fromOffset(0, 0),
+        BackgroundTransparency = 1,
+        Text = "",
+        Modal = win.UnlockMouse == true,
+        ZIndex = 1,
+        Parent = mainFrame,
+    })
+    win._modalUnlocker = modalUnlocker
 
     -- Optional Custom Window Background Image / Gradient
     if opts.BackgroundImage then
@@ -4373,6 +4489,9 @@ function LazySunset:CreateWindow(opts)
             return
         end
         self.Visible = show
+        if self._modalUnlocker then
+            self._modalUnlocker.Modal = self.UnlockMouse and show
+        end
         if show then
             mainFrame.Visible = true
             winScaleObj.Scale = 0.94
@@ -4430,6 +4549,22 @@ function LazySunset:CreateWindow(opts)
     function win:SetScale(scale)
         self.Scale = math_clamp(tonumber(scale) or 1, 0.5, 1.8)
         uiScale.Scale = self.Scale
+        return self
+    end
+
+    function win:SetDisplayOrder(order)
+        local n = tonumber(order) or 1000
+        self.DisplayOrder = n
+        sg.DisplayOrder = n
+        return self
+    end
+    win.SetZIndex = win.SetDisplayOrder
+
+    function win:SetUnlockMouse(enabled)
+        self.UnlockMouse = enabled == true
+        if self._modalUnlocker then
+            self._modalUnlocker.Modal = self.UnlockMouse and self.Visible
+        end
         return self
     end
 
@@ -6047,41 +6182,52 @@ function ContainerMixin:CreateKeybind(opts)
         local rightBox = UI.Create("Frame", {
             AnchorPoint = Vector2_new(1, 0.5),
             Position = UDim2_new(1, 0, 0.5, 0),
-            Size = UDim2_fromOffset(160, 30),
+            Size = UDim2_fromOffset(166, 32),
             BackgroundTransparency = 1,
             ZIndex = 13,
             Parent = card,
         })
         UI.List(rightBox, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
 
+        local modeColors = {
+            Toggle = "Primary",
+            Hold = "Warning",
+            Always = "Success",
+        }
+
         local modeBtn = UI.Create("TextButton", {
-            Size = UDim2_fromOffset(58, 28),
+            Size = UDim2_fromOffset(64, 28),
             AutoButtonColor = false,
-            Font = win.FontMedium or Enum.Font.GothamMedium,
+            Font = win.FontSemibold,
             Text = handle.Mode,
             TextSize = 11,
             ZIndex = 13,
             Parent = rightBox,
         })
         UI.Corner(modeBtn, 8)
-        BindTheme(win, modeBtn, { BackgroundColor3 = "SurfaceContainerHigh", TextColor3 = "OnSurfaceVariant" })
+        local modeStroke = UI.Stroke(modeBtn, nil, 1, 0.45)
+        BindTheme(win, modeBtn, { BackgroundColor3 = "SurfaceContainerHigh" })
+        BindTheme(win, modeBtn, { TextColor3 = function(t) return t[modeColors[handle.Mode] or "Primary"] end })
+        BindTheme(win, modeStroke, { Color = function(t) return t[modeColors[handle.Mode] or "Primary"] end })
 
         local keyBtn = UI.Create("TextButton", {
             Size = UDim2_fromOffset(0, 28),
             AutomaticSize = Enum.AutomaticSize.X,
             AutoButtonColor = false,
             Font = win.FontBold,
-            Text = keyName(handle.Value),
+            Text = "[ " .. keyName(handle.Value) .. " ]",
             TextSize = 11,
             ZIndex = 13,
             Parent = rightBox,
         })
         UI.Corner(keyBtn, 8)
-        UI.Padding(keyBtn, 0, 12, 0, 12)
+        UI.Padding(keyBtn, 0, 10, 0, 10)
+        local keyStroke = UI.Stroke(keyBtn, nil, 1.2, 0.25)
         BindTheme(win, keyBtn, { BackgroundColor3 = "PrimaryContainer", TextColor3 = "OnPrimaryContainer" })
+        BindTheme(win, keyStroke, { Color = "Primary" })
 
         handle._syncUI = function(val)
-            keyBtn.Text = keyName(val)
+            keyBtn.Text = "[ " .. keyName(val) .. " ]"
         end
 
         modeBtn.MouseButton1Click:Connect(function()
@@ -6090,19 +6236,24 @@ function ContainerMixin:CreateKeybind(opts)
             handle.Mode = nextMode
             handle.Active = (nextMode == "Always")
             modeBtn.Text = nextMode
+            local tok = modeColors[nextMode] or "Primary"
+            TweenManager.Play(modeBtn, Tweens.Fast, { TextColor3 = win.Theme[tok] }, "kb_mode")
+            TweenManager.Play(modeStroke, Tweens.Fast, { Color = win.Theme[tok] }, "kb_mstroke")
         end)
 
         keyBtn.MouseButton1Click:Connect(function()
             if handle.Locked or handle._listening then return end
             handle._listening = true
-            keyBtn.Text = "..."
+            keyBtn.Text = T("WaitingKey")
+            TweenManager.Play(keyBtn, Tweens.Fast, { BackgroundColor3 = win.Theme.Primary, TextColor3 = win.Theme.OnPrimary }, "kb_listen")
             local conn
             conn = UserInputService.InputBegan:Connect(function(inp)
                 if inp.UserInputType == Enum.UserInputType.Keyboard then
                     conn:Disconnect()
                     handle._listening = false
+                    TweenManager.Play(keyBtn, Tweens.Fast, { BackgroundColor3 = win.Theme.PrimaryContainer, TextColor3 = win.Theme.OnPrimaryContainer }, "kb_listen")
                     if inp.KeyCode == Enum.KeyCode.Escape or inp.KeyCode == Enum.KeyCode.Backspace then
-                        keyBtn.Text = keyName(handle.Value)
+                        keyBtn.Text = "[ " .. keyName(handle.Value) .. " ]"
                         return
                     end
                     local conflictTitle = hasConflict(inp.KeyCode)
@@ -6113,7 +6264,7 @@ function ContainerMixin:CreateKeybind(opts)
                             Type = "Warning",
                             Duration = 3,
                         })
-                        keyBtn.Text = keyName(handle.Value)
+                        keyBtn.Text = "[ " .. keyName(handle.Value) .. " ]"
                         return
                     end
                     handle:Set(inp.KeyCode)
@@ -6139,30 +6290,56 @@ function ContainerMixin:CreateColorpicker(opts)
     EnqueueMount(self, handle, function(parent, order)
         local card = BuildElementCard(self, handle, nil)
         card.LayoutOrder = order
-        CreateTitleDescBlock(self._win, card, handle, 96)
+        CreateTitleDescBlock(self._win, card, handle, 146)
 
-        local swatch = UI.Create("TextButton", {
+        local rightPill = UI.Create("TextButton", {
             AnchorPoint = Vector2_new(1, 0.5),
             Position = UDim2_new(1, 0, 0.5, 0),
-            Size = UDim2_fromOffset(52, 26),
-            BackgroundColor3 = handle.Value,
+            Size = UDim2_fromOffset(136, 30),
             AutoButtonColor = false,
             Text = "",
             ZIndex = 13,
             Parent = card,
         })
-        UI.Corner(swatch, 8)
-        local swStroke = UI.Stroke(swatch, nil, 1.2, 0.2)
+        UI.Corner(rightPill, 9)
+        local rpStroke = UI.Stroke(rightPill, nil, 1, 0.3)
+        BindTheme(self._win, rightPill, { BackgroundColor3 = "SurfaceContainerHigh" })
+        BindTheme(self._win, rpStroke, { Color = "OutlineVariant" })
+
+        local hexPreviewLbl = UI.Create("TextLabel", {
+            Position = UDim2_fromOffset(10, 0),
+            Size = UDim2_new(1, -56, 1, 0),
+            BackgroundTransparency = 1,
+            Font = Enum.Font.Code,
+            Text = Color3ToHex(handle.Value),
+            TextSize = 11,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 14,
+            Parent = rightPill,
+        })
+        BindTheme(self._win, hexPreviewLbl, { TextColor3 = "OnSurface" })
+
+        local swatch = UI.Create("Frame", {
+            AnchorPoint = Vector2_new(1, 0.5),
+            Position = UDim2_new(1, -5, 0.5, 0),
+            Size = UDim2_fromOffset(40, 20),
+            BackgroundColor3 = handle.Value,
+            ZIndex = 14,
+            Parent = rightPill,
+        })
+        UI.Corner(swatch, 6)
+        local swStroke = UI.Stroke(swatch, nil, 1, 0.2)
         BindTheme(self._win, swStroke, { Color = "Outline" })
 
         handle._syncUI = function(col)
             if typeof(col) == "Color3" then
                 swatch.BackgroundColor3 = col
+                hexPreviewLbl.Text = Color3ToHex(col)
             end
         end
 
         local win = self._win
-        swatch.MouseButton1Click:Connect(function()
+        rightPill.MouseButton1Click:Connect(function()
             if handle.Locked then return end
             if win._activeColorClose then
                 win._activeColorClose()
@@ -6170,25 +6347,26 @@ function ContainerMixin:CreateColorpicker(opts)
             local portal = win._colorPortal
             portal.Visible = true
 
-            local absPos = swatch.AbsolutePosition
+            local absPos = rightPill.AbsolutePosition
             local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2_new(1280, 720)
-            local popW, popH = 248, 266
-            local px = math_clamp(absPos.X - popW + 52, 10, vp.X - popW - 10)
-            local py = absPos.Y + 32
+            local popW, popH = 264, 304
+            local px = math_clamp(absPos.X - popW + 136, 10, vp.X - popW - 10)
+            local py = absPos.Y + 36
             if py + popH > vp.Y - 12 then
                 py = math_max(12, absPos.Y - popH - 8)
             end
 
             local pop = UI.Create("Frame", {
-                Position = UDim2_fromOffset(px, py),
+                Position = UDim2_fromOffset(px, py + 8),
                 Size = UDim2_fromOffset(popW, popH),
                 ZIndex = 116,
                 Parent = portal,
             })
-            UI.Corner(pop, 14)
+            UI.Corner(pop, 16)
             local pStroke = UI.Stroke(pop, nil, 1, 0.2)
             AttachSurfaceStyle(win, pop, pStroke, "SurfaceContainerHigh", 0)
             UI.Padding(pop, 12, 12, 12, 12)
+            TweenManager.Play(pop, Tweens.Fast, { Position = UDim2_fromOffset(px, py) }, "cp_pop")
 
             local h, s, v = handle.Value:ToHSV()
 
@@ -6332,13 +6510,53 @@ function ContainerMixin:CreateColorpicker(opts)
 
             local previewBar = UI.Create("Frame", {
                 Position = UDim2_fromOffset(0, 216),
-                Size = UDim2_new(1, 0, 0, 24),
+                Size = UDim2_new(1, -64, 0, 24),
                 BackgroundColor3 = handle.Value,
                 BackgroundTransparency = 1 - (handle.Alpha or 1),
                 ZIndex = 117,
                 Parent = pop,
             })
             UI.Corner(previewBar, 8)
+
+            local copyHexBtn = UI.Create("TextButton", {
+                AnchorPoint = Vector2_new(1, 0),
+                Position = UDim2_new(1, 0, 0, 216),
+                Size = UDim2_fromOffset(58, 24),
+                AutoButtonColor = false,
+                Font = win.FontSemibold,
+                Text = "Copy",
+                TextSize = 11,
+                ZIndex = 117,
+                Parent = pop,
+            })
+            UI.Corner(copyHexBtn, 8)
+            BindTheme(win, copyHexBtn, { BackgroundColor3 = "PrimaryContainer", TextColor3 = "OnPrimaryContainer" })
+            copyHexBtn.MouseButton1Click:Connect(function()
+                Env.SetClipboard(Color3ToHex(handle.Value))
+                copyHexBtn.Text = "OK!"
+                task_delay(1.0, function()
+                    if copyHexBtn and copyHexBtn.Parent then copyHexBtn.Text = "Copy" end
+                end)
+            end)
+
+            -- Quick Color Presets Row
+            local presetRow = UI.Create("Frame", {
+                Position = UDim2_fromOffset(0, 248),
+                Size = UDim2_new(1, 0, 0, 28),
+                BackgroundTransparency = 1,
+                ZIndex = 117,
+                Parent = pop,
+            })
+            UI.List(presetRow, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+            local presets = {
+                Color3_fromRGB(255, 123, 84),
+                Color3_fromRGB(76, 141, 246),
+                Color3_fromRGB(61, 214, 140),
+                Color3_fromRGB(182, 157, 248),
+                Color3_fromRGB(242, 107, 107),
+                Color3_fromRGB(251, 191, 36),
+                Color3_fromRGB(255, 255, 255),
+            }
 
             local function applyHSV()
                 local col = Color3_fromHSV(h, s, v)
@@ -6354,6 +6572,24 @@ function ContainerMixin:CreateColorpicker(opts)
                     rgbBox.Text = string_format("%d,%d,%d", math_round(col.R * 255), math_round(col.G * 255), math_round(col.B * 255))
                 end
                 handle:Set(col)
+            end
+
+            for _, pCol in ipairs(presets) do
+                local pb = UI.Create("TextButton", {
+                    Size = UDim2_fromOffset(22, 22),
+                    BackgroundColor3 = pCol,
+                    AutoButtonColor = false,
+                    Text = "",
+                    ZIndex = 118,
+                    Parent = presetRow,
+                })
+                UI.Corner(pb, 11)
+                local ps = UI.Stroke(pb, nil, 1, 0.3)
+                BindTheme(win, ps, { Color = "Outline" })
+                pb.MouseButton1Click:Connect(function()
+                    h, s, v = pCol:ToHSV()
+                    applyHSV()
+                end)
             end
 
             local function bindDrag(targetBtn, onMove)

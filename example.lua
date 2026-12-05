@@ -498,6 +498,30 @@ SettingsTab:CreateToggle({
 })
 
 SettingsTab:CreateToggle({
+    Title = "Unlock Cursor When Open",
+    Desc = "Automatically unlocks mouse in FPS / First-Person games while UI is visible.",
+    Icon = "compass",
+    Value = true,
+    Flag = "UnlockMouse",
+    Callback = function(v)
+        Window:SetUnlockMouse(v)
+    end,
+})
+
+SettingsTab:CreateSlider({
+    Title = "GUI ZIndex (DisplayOrder)",
+    Desc = "Adjust layer priority above or below other Roblox ScreenGuis.",
+    Min = 1,
+    Max = 5000,
+    Step = 100,
+    Value = 1000,
+    Flag = "DisplayOrder",
+    Callback = function(v)
+        Window:SetDisplayOrder(v)
+    end,
+})
+
+SettingsTab:CreateToggle({
     Title = "Show Floating HUD",
     Value = true,
     Callback = function(v)
@@ -509,41 +533,74 @@ SettingsTab:CreateSection({ Title = "Configuration Profiles", Icon = "folder" })
 
 local profileNameInput = SettingsTab:CreateInput({
     Title = "Profile Name",
+    Desc = "Create or select a named configuration profile.",
     Value = "profile_default",
     Placeholder = "Enter profile name...",
 })
 
-local CfgGroup = SettingsTab:CreateGroup({ Direction = "Row", Columns = 3, Gap = 8 })
+local profilesList = Window.ConfigManager:List()
+if #profilesList == 0 then profilesList = { "profile_default" } end
+
+local ProfileDropdown = SettingsTab:CreateDropdown({
+    Title = "Saved Profiles",
+    Options = profilesList,
+    Value = profilesList[1],
+    Callback = function(sel)
+        if sel then
+            profileNameInput:Set(sel)
+        end
+    end,
+})
+
+local CfgGroup = SettingsTab:CreateGroup({ Direction = "Row", Columns = 2, Gap = 8 })
 CfgGroup:CreateButton({
     Title = "Save Profile",
     Variant = "Filled",
     ButtonText = "Save",
+    ButtonIcon = "check",
     Callback = function()
-        Window.ConfigManager:Save(profileNameInput.Value)
-        Window:Notify({ Title = "Config Saved", Content = profileNameInput.Value, Type = "Success", Duration = 2.5 })
+        local name = profileNameInput.Value
+        Window.ConfigManager:Save(name)
+        ProfileDropdown:Refresh(Window.ConfigManager:List(), true)
+        Window:Notify({ Title = "Config Saved", Content = name, Type = "Success", Duration = 2.5 })
     end,
 })
 CfgGroup:CreateButton({
     Title = "Load Profile",
     Variant = "Tonal",
     ButtonText = "Load",
+    ButtonIcon = "refresh-cw",
     Callback = function()
-        local ok = Window.ConfigManager:Load(profileNameInput.Value)
+        local name = profileNameInput.Value
+        local ok = Window.ConfigManager:Load(name)
         Window:Notify({
             Title = ok and "Config Loaded" or "Not Found",
-            Content = profileNameInput.Value,
+            Content = name,
             Type = ok and "Success" or "Warning",
             Duration = 2.5,
         })
     end,
 })
-CfgGroup:CreateButton({
-    Title = "Export Clipboard",
+
+local CfgGroup2 = SettingsTab:CreateGroup({ Direction = "Row", Columns = 2, Gap = 8 })
+CfgGroup2:CreateButton({
+    Title = "Export JSON",
     Variant = "Outlined",
     ButtonText = "Export",
+    ButtonIcon = "copy",
     Callback = function()
         Window.ConfigManager:Export()
         Window:Notify({ Title = "Exported", Content = "Config JSON copied to clipboard.", Type = "Success", Duration = 2.5 })
+    end,
+})
+CfgGroup2:CreateButton({
+    Title = "Reset All Flags",
+    Variant = "Outlined",
+    ButtonText = "Reset",
+    ButtonIcon = "trash-2",
+    Callback = function()
+        Window.ConfigManager:ResetAll()
+        Window:Notify({ Title = "Reset Complete", Content = "All flags restored to defaults.", Type = "Warning", Duration = 2.5 })
     end,
 })
 
