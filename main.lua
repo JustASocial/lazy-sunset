@@ -3774,12 +3774,14 @@ local function BuildElementCard(container, handle, height, hasCustomPadding)
             local loopInfo = TweenInfo_new(3.2 / speed, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1)
 
             if target == "Fill" or target == "Both" then
+                local isGlassCard = (st.Mode == "Glass") or (st.Mode == nil and win.Mode == "Glass")
                 card.BackgroundColor3 = Color3_fromRGB(255, 255, 255)
+                card.BackgroundTransparency = cfg.BackgroundTransparency or (isGlassCard and 0.26 or 0.10)
                 if not livingFillGrad then
                     livingFillGrad = UI.Create("UIGradient", { Parent = card })
                 end
                 livingFillGrad.Color = seq
-                livingFillGrad.Transparency = NumberSequence_new(0.72)
+                livingFillGrad.Transparency = NumberSequence_new(cfg.FillTransparency or (isGlassCard and 0.42 or 0.18))
                 livingFillGrad.Rotation = 0
                 livingFillGrad.Enabled = true
                 if TweenService then
@@ -3791,8 +3793,8 @@ local function BuildElementCard(container, handle, height, hasCustomPadding)
 
             if target == "Border" or target == "Both" then
                 stroke.Color = Color3_fromRGB(255, 255, 255)
-                stroke.Transparency = 0.15
-                stroke.Thickness = 1.5
+                stroke.Transparency = cfg.BorderTransparency or 0.08
+                stroke.Thickness = cfg.BorderThickness or 1.6
                 if glassGrad then glassGrad.Enabled = false end
                 livingBorderGrad = livingBorderGrad or UI.Create("UIGradient", { Parent = stroke })
                 livingBorderGrad.Color = seq
@@ -3807,6 +3809,11 @@ local function BuildElementCard(container, handle, height, hasCustomPadding)
         end
     end
     handle._applyCustomStyle = applyCardStyle
+    BindMode(win, function()
+        if handle._customStyle then
+            task_defer(applyCardStyle)
+        end
+    end)
     if handle._customStyle then
         task_defer(applyCardStyle)
     end
