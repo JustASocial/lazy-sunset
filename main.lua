@@ -1146,7 +1146,8 @@ local function AttachSurfaceStyle(win, frame, stroke, role, baseTransparency)
         end
 
         if stroke then
-            local strokeAlpha = mode == "Glass" and 0.42 or 0.35
+            local isInnerCard = (role == "SurfaceContainer" or role == "SurfaceContainerLow")
+            local strokeAlpha = mode == "Glass" and (isInnerCard and 0.72 or 0.48) or (isInnerCard and 0.45 or 0.32)
             if animated then
                 TweenManager.Play(stroke, Tweens.Morph, { Transparency = strokeAlpha }, "mode_stroke")
             else
@@ -1155,18 +1156,29 @@ local function AttachSurfaceStyle(win, frame, stroke, role, baseTransparency)
             if glassGradient then
                 glassGradient.Enabled = (mode == "Glass")
                 if mode == "Glass" then
-                    local edgeHi = theme.IsDark and Color3_fromRGB(255, 255, 255) or theme.Primary
-                    local edgeMid = theme.Outline
-                    glassGradient.Color = ColorSequence_new({
-                        ColorSequenceKeypoint_new(0, edgeHi),
-                        ColorSequenceKeypoint_new(0.45, edgeMid),
-                        ColorSequenceKeypoint_new(1, theme.Primary),
-                    })
-                    glassGradient.Transparency = NumberSequence_new({
-                        NumberSequenceKeypoint_new(0, 0.15),
-                        NumberSequenceKeypoint_new(0.5, 0.68),
-                        NumberSequenceKeypoint_new(1, 0.32),
-                    })
+                    if isInnerCard then
+                        glassGradient.Color = ColorSequence_new({
+                            ColorSequenceKeypoint_new(0, theme.IsDark and Color3_fromRGB(220, 225, 240) or theme.Outline),
+                            ColorSequenceKeypoint_new(0.55, theme.OutlineVariant),
+                            ColorSequenceKeypoint_new(1, theme.Outline),
+                        })
+                        glassGradient.Transparency = NumberSequence_new({
+                            NumberSequenceKeypoint_new(0, 0.45),
+                            NumberSequenceKeypoint_new(0.5, 0.86),
+                            NumberSequenceKeypoint_new(1, 0.62),
+                        })
+                    else
+                        glassGradient.Color = ColorSequence_new({
+                            ColorSequenceKeypoint_new(0, theme.IsDark and Color3_fromRGB(255, 255, 255) or theme.Primary),
+                            ColorSequenceKeypoint_new(0.5, theme.Outline),
+                            ColorSequenceKeypoint_new(1, theme.Primary),
+                        })
+                        glassGradient.Transparency = NumberSequence_new({
+                            NumberSequenceKeypoint_new(0, 0.25),
+                            NumberSequenceKeypoint_new(0.5, 0.72),
+                            NumberSequenceKeypoint_new(1, 0.40),
+                        })
+                    end
                 end
             end
         end
@@ -2052,6 +2064,14 @@ local function InitContextMenu(win)
         end
 
         if element.Customize then
+            table_insert(actions, {
+                Label = (element._customStyle and element._customStyle.Living) and "Living: Off" or "Living: Rainbow Flow",
+                Icon = "zap",
+                Fn = function()
+                    local isLiv = element._customStyle and element._customStyle.Living
+                    element:Customize({ Living = not isLiv and { Mode = "Rainbow", Target = "Both" } or false })
+                end,
+            })
             table_insert(actions, {
                 Label = (element._customStyle and element._customStyle.Mode == "Glass") and "Card: Standard" or "Card: Glass",
                 Icon = "sparkles",
@@ -3661,6 +3681,45 @@ local function BuildElementCard(container, handle, height, hasCustomPadding)
     local glassGrad = AttachSurfaceStyle(win, card, stroke, "SurfaceContainer", 0)
 
     local cardBgImg = nil
+    local livingFillGrad = nil
+    local livingBorderGrad = nil
+    local livingTweens = {}
+
+    local function stopLiving()
+        for _, tw in ipairs(livingTweens) do
+            pcall(tw.Cancel, tw)
+        end
+        table_clear(livingTweens)
+        if livingFillGrad then livingFillGrad.Enabled = false end
+        if livingBorderGrad then livingBorderGrad.Enabled = false end
+    end
+
+    local function buildLivingSequence(cfg)
+        if type(cfg) == "table" and type(cfg.Colors) == "table" and #cfg.Colors >= 2 then
+            local kps = {}
+            local cnt = #cfg.Colors
+            for idx, col in ipairs(cfg.Colors) do
+                local c3 = type(col) == "string" and HexToColor3(col) or col
+                table_insert(kps, ColorSequenceKeypoint_new((idx - 1) / (cnt - 1), c3))
+            end
+            return ColorSequence_new(kps)
+        elseif type(cfg) == "table" and cfg.Mode == "Theme" then
+            return ColorSequence_new({
+                ColorSequenceKeypoint_new(0, win.Theme.Primary),
+                ColorSequenceKeypoint_new(0.5, win.Theme.Secondary),
+                ColorSequenceKeypoint_new(1, win.Theme.Primary),
+            })
+        else
+            return ColorSequence_new({
+                ColorSequenceKeypoint_new(0.00, Color3_fromRGB(255, 95, 109)),
+                ColorSequenceKeypoint_new(0.25, Color3_fromRGB(255, 195, 113)),
+                ColorSequenceKeypoint_new(0.50, Color3_fromRGB(61, 214, 140)),
+                ColorSequenceKeypoint_new(0.75, Color3_fromRGB(76, 141, 246)),
+                ColorSequenceKeypoint_new(1.00, Color3_fromRGB(255, 95, 109)),
+            })
+        end
+    end
+
     local function applyCardStyle()
         local st = handle._customStyle
         if not st then return end
@@ -3705,6 +3764,47 @@ local function BuildElementCard(container, handle, height, hasCustomPadding)
         elseif cardBgImg then
             cardBgImg.Visible = false
         end
+
+        stopLiving()
+        if st.Living then
+            local cfg = type(st.Living) == "table" and st.Living or {}
+            local target = cfg.Target or "Both" -- Border | Fill | Both
+            local speed = math_clamp(tonumber(cfg.Speed) or 1, 0.2, 5)
+            local seq = buildLivingSequence(cfg)
+            local loopInfo = TweenInfo_new(3.2 / speed, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1)
+
+            if target == "Fill" or target == "Both" then
+                card.BackgroundColor3 = Color3_fromRGB(255, 255, 255)
+                if not livingFillGrad then
+                    livingFillGrad = UI.Create("UIGradient", { Parent = card })
+                end
+                livingFillGrad.Color = seq
+                livingFillGrad.Transparency = NumberSequence_new(0.72)
+                livingFillGrad.Rotation = 0
+                livingFillGrad.Enabled = true
+                if TweenService then
+                    local tw = TweenService:Create(livingFillGrad, loopInfo, { Rotation = 360 })
+                    tw:Play()
+                    table_insert(livingTweens, tw)
+                end
+            end
+
+            if target == "Border" or target == "Both" then
+                stroke.Color = Color3_fromRGB(255, 255, 255)
+                stroke.Transparency = 0.15
+                stroke.Thickness = 1.5
+                if glassGrad then glassGrad.Enabled = false end
+                livingBorderGrad = livingBorderGrad or UI.Create("UIGradient", { Parent = stroke })
+                livingBorderGrad.Color = seq
+                livingBorderGrad.Rotation = 0
+                livingBorderGrad.Enabled = true
+                if TweenService then
+                    local tw = TweenService:Create(livingBorderGrad, loopInfo, { Rotation = 360 })
+                    tw:Play()
+                    table_insert(livingTweens, tw)
+                end
+            end
+        end
     end
     handle._applyCustomStyle = applyCardStyle
     if handle._customStyle then
@@ -3714,11 +3814,15 @@ local function BuildElementCard(container, handle, height, hasCustomPadding)
     -- Smooth hover state-layer on card border
     card.MouseEnter:Connect(function()
         if handle.Locked then return end
-        TweenManager.Play(stroke, Tweens.Instant, { Transparency = 0.12 }, "card_hover")
+        if not (handle._customStyle and handle._customStyle.Living) then
+            TweenManager.Play(stroke, Tweens.Instant, { Transparency = 0.22 }, "card_hover")
+        end
     end)
     card.MouseLeave:Connect(function()
-        local baseA = (win.Mode == "Glass" or (handle._customStyle and handle._customStyle.Mode == "Glass")) and 0.42 or 0.35
-        TweenManager.Play(stroke, Tweens.Instant, { Transparency = baseA }, "card_hover")
+        if not (handle._customStyle and handle._customStyle.Living) then
+            local baseA = (win.Mode == "Glass" or (handle._customStyle and handle._customStyle.Mode == "Glass")) and 0.72 or 0.45
+            TweenManager.Play(stroke, Tweens.Instant, { Transparency = baseA }, "card_hover")
+        end
     end)
 
     local highlightStroke = UI.Create("UIStroke", {
@@ -5803,15 +5907,16 @@ function ContainerMixin:CreateDropdown(opts)
 
             local menu = UI.Create("Frame", {
                 Position = UDim2_fromOffset(px, py),
-                Size = UDim2_fromOffset(menuW, estH),
+                Size = UDim2_fromOffset(menuW, 20),
                 ClipsDescendants = true,
                 ZIndex = 112,
                 Parent = portal,
             })
-            UI.Corner(menu, 12)
-            local mStroke = UI.Stroke(menu, nil, 1, 0.2)
+            UI.Corner(menu, 14)
+            local mStroke = UI.Stroke(menu, nil, 1, 0.22)
             AttachSurfaceStyle(win, menu, mStroke, "SurfaceContainerHigh", 0)
             UI.Padding(menu, 8, 8, 8, 8)
+            TweenManager.Play(menu, Tweens.Fast, { Size = UDim2_fromOffset(menuW, estH) }, "dd_open")
 
             local scrollTop = 0
             local searchBox = nil
@@ -5821,11 +5926,23 @@ function ContainerMixin:CreateDropdown(opts)
                     ZIndex = 113,
                     Parent = menu,
                 })
-                UI.Corner(sbWrap, 8)
+                UI.Corner(sbWrap, 9)
+                local sbStroke = UI.Stroke(sbWrap, nil, 1, 0.4)
                 BindTheme(win, sbWrap, { BackgroundColor3 = "SurfaceContainer" })
+                BindTheme(win, sbStroke, { Color = "OutlineVariant" })
+                local sbIc = UI.Create("ImageLabel", {
+                    AnchorPoint = Vector2_new(0, 0.5),
+                    Position = UDim2_new(0, 9, 0.5, 0),
+                    Size = UDim2_fromOffset(13, 13),
+                    BackgroundTransparency = 1,
+                    ZIndex = 114,
+                    Parent = sbWrap,
+                })
+                BindTheme(win, sbIc, { ImageColor3 = "OnSurfaceVariant" })
+                Icons.Apply(sbIc, "search")
                 searchBox = UI.Create("TextBox", {
-                    Position = UDim2_fromOffset(10, 0),
-                    Size = UDim2_new(1, -20, 1, 0),
+                    Position = UDim2_fromOffset(28, 0),
+                    Size = UDim2_new(1, -36, 1, 0),
                     BackgroundTransparency = 1,
                     Font = win.FontRegular,
                     PlaceholderText = T("SearchOptions"),

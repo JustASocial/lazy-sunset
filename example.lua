@@ -97,9 +97,21 @@ FarmSub:CreateCallout({
 
 -- Side-by-side Group of Stat cards
 local StatsGroup = FarmSub:CreateGroup({ Direction = "Row", Columns = 3, Gap = 8 })
-local KillsStat = StatsGroup:CreateStat({ Title = "Targets Cleared", Value = "1,284", Delta = "+14%", Icon = "sword" })
+local KillsStat = StatsGroup:CreateStat({
+    Title = "Targets Cleared",
+    Value = "1,284",
+    Delta = "+14%",
+    Icon = "sword",
+    Style = { Living = { Mode = "Theme", Target = "Border", Speed = 1.0 } },
+})
 StatsGroup:CreateStat({ Title = "Session Uptime", Value = "42m", Delta = "0 Drops", Icon = "activity" })
-StatsGroup:CreateStat({ Title = "Active Mode", Value = "MD3", Delta = "60 FPS", Icon = "sparkles" })
+StatsGroup:CreateStat({
+    Title = "Active Mode",
+    Value = "MD3",
+    Delta = "60 FPS",
+    Icon = "sparkles",
+    Style = { Living = { Mode = "Rainbow", Target = "Both", Speed = 1.1 } },
+})
 
 FarmSub:CreateSection({ Title = "Core Controls", Icon = "sliders" })
 
