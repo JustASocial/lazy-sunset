@@ -15,7 +15,7 @@ local Window = LazySunset:CreateWindow({
     Icon = "sparkles",
     Theme = "Lazy Sunset",
     Mode = "Glass", -- "Standard" | "Glass"
-    ToggleUIKeybind = Enum.KeyCode.RightShift,
+    ToggleUIKeybind = Enum.KeyCode.LeftControl,
     SecureMode = true,
     ConfigurationSaving = {
         Enabled = true,
@@ -186,21 +186,21 @@ Powered asynchronously by [`Footagesus/Icons`](https://github.com/Footagesus/Ico
 
 | # | Element / Mechanic | Highlights |
 | :-: | :--- | :--- |
-| 1 | **`ImageCard`** | `rbxassetid://`, numeric ID, `rbxthumb://`, or URL; `AspectRatio`, `ScaleType = "Fit"|"Crop"`, action buttons, fullscreen **Lightbox** on click. |
+| 1 | **`ImageCard`** | `rbxassetid://`, numeric ID, `rbxthumb://`, or URL; custom `Size`/`Width`/`Height`/`AspectRatio`, `:SetSize()`, `ScaleType = "Fit"|"Crop"`, fullscreen **Lightbox**. |
 | 2 | **`SubTabs`** | Horizontal segmented MD3 tabs under page header with horizontal scroll and lazy mounting. |
 | 3 | **`RangeSlider`** | Dual-handle Min–Max slider on a single track (`Value = { min, max }`, `Step`, `Suffix`). |
-| 4 | **`ChipGroup`** | Choice (single) and Filter (`Multi = true`) MD3 chips with auto-wrap and `:Refresh()`. |
+| 4 | **`ChipGroup`** | Choice (single) and Filter (`Multi = true`) MD3 chips with optional per-chip `Icon`, auto-wrap, and `:Refresh()`. |
 | 5 | **`Stepper`** | `- / value / +` counter with smooth hold acceleration and zero idle threads. |
-| 6 | **`PlayerPicker`** | Event-driven server player list (`PlayerAdded`/`PlayerRemoving`), async avatars, search, live distance, Single/Multi. |
+| 6 | **`PlayerPicker`** | Compact dropdown player selector with async avatars, search, live distance while open, and Single/Multi support. |
 | 7 | **`Accordion`** | Smoothly collapsible container with lazy child mounting (`Expanded`, `:Set(bool)`). |
 | 8 | **`Callout`** | Semantic alert banner (`Type = "Info"|"Success"|"Warning"|"Error"`), action button, dismissible. |
-| 9 | **`LiveGraph`** | Pooled sparkline chart (`MaxPoints`, `:Push(val)`, throttled `Feed` callback paused when hidden). |
+| 9 | **`LiveGraph`** | Gradient MD3 sparkline with gridlines, `MIN`/`AVG`/`MAX`/`CUR` badges, `:Push(val)`, and throttled `Feed` paused when hidden. |
 | 10 | **`KeyValueTable`** | Structured `Key — Value` rows with click-to-copy and `:SetRows()` / `:UpdateRow()`. |
-| 11 | **`ImageCarousel`** | Multi-image gallery with prev/next navigation, animated dots, and Lightbox zoom. |
+| 11 | **`ImageCarousel`** | Full-view (`Fit` default) multi-image gallery with custom `Size`/`Height`, `:SetSize()`, animated dots, and Lightbox zoom. |
 | 12 | **`RadialWheel`** | Up to 8 quick-access slots triggered on key hold (`Key`, `Slots`), event-driven pointer angle tracking. |
 | 13 | **`CommandPalette`** | Instant `Ctrl+K` / sidebar search across tabs, subtabs, elements, and themes with scroll-to & highlight. |
-| 14 | **`DualRenderEngine`** | Live `Standard` <-> `Glass` switching via `Window:SetMode()` + `Window:SetGlassTransparency()`. |
-| 15 | **`MD3 Seed Generator`** | `GenerateThemeFromSeed(color, isDark)` + `ExportThemeJSON` / `ImportThemeJSON`. |
+| 14 | **`DualRenderEngine`** | Live `Standard` <-> `Glass` switching via `Window:SetMode()` + per-element `Style` / `:Customize()` overrides. |
+| 15 | **`MD3 Seed Generator`** | `GenerateThemeFromSeed(color, isDark)` + theme `BackgroundImage` support + `ExportThemeJSON` / `ImportThemeJSON`. |
 | 16 | **`Element Context Menu`** | Right-click (PC) or Long-Press (Mobile) for Bind Key, Favorite, Reset, Copy Flag/Value. |
 | 17 | **`Favorites`** | Dedicated auto-tab in the sidebar syncing pinned elements with live toggle/run controls. |
 | 18 | **`FloatingHUD`** | Draggable corner watermark/stats widget active even while the main window is hidden. |

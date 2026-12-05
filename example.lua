@@ -21,7 +21,7 @@ local Window = LazySunset:CreateWindow({
     Mode = "Glass", -- "Standard" | "Glass"
     GlassTransparency = 0.34,
     Size = UDim2.fromOffset(740, 500),
-    ToggleUIKeybind = Enum.KeyCode.RightShift,
+    ToggleUIKeybind = Enum.KeyCode.LeftControl,
     SecureMode = true,
     Virtualize = true,
     Favorites = true,
@@ -117,13 +117,21 @@ local AutoFarmToggle = FarmSub:CreateToggle({
 
 FarmSub:CreateToggle({
     Title = "Accept Quests Automatically",
-    Desc = "Uses MD3 Checkbox style for secondary boolean options.",
+    Desc = "Per-element custom Glass + Emerald + BackgroundImage style.",
+    Icon = "star",
     Style = "Checkbox",
     Value = false,
     Flag = "AutoQuest",
     Callback = function(state)
         print("AutoQuest:", state)
     end,
+}):Customize({
+    Mode = "Glass",
+    GlassTransparency = 0.25,
+    AccentColor = "#3DD68C",
+    BackgroundColor = "#112820",
+    BackgroundImage = "rbxassetid://4483362458",
+    BackgroundImageTransparency = 0.78,
 })
 
 local FarmModeDropdown = FarmSub:CreateDropdown({
@@ -180,6 +188,7 @@ ActionGroup:CreateButton({
     Desc = "Filled MD3 primary action.",
     Variant = "Filled",
     ButtonText = "Add +1",
+    ButtonIcon = "plus",
     Callback = function()
         KillsStat:SetValue("1,285", "+15%")
         Window:Notify({ Title = "Updated", Content = "Kill counter incremented!", Type = "Success", Duration = 2.5 })
@@ -190,6 +199,7 @@ ActionGroup:CreateButton({
     Desc = "Outlined secondary button.",
     Variant = "Outlined",
     ButtonText = "Refresh",
+    ButtonIcon = "refresh-cw",
     Callback = function()
         FarmModeDropdown:Refresh({ "Level Grind", "Boss Rush", "Event Arena" }, false)
     end,
@@ -198,8 +208,13 @@ ActionGroup:CreateButton({
 -- SubTab 2: Targeting
 TargetSub:CreateChipGroup({
     Title = "Hitbox Mode",
-    Desc = "Single-choice MD3 ChipGroup.",
-    Options = { "Head", "UpperTorso", "HumanoidRootPart", "Closest" },
+    Desc = "Single-choice MD3 ChipGroup with icons.",
+    Options = {
+        { Title = "Head", Icon = "user" },
+        { Title = "UpperTorso", Icon = "shield" },
+        { Title = "HumanoidRootPart", Icon = "compass" },
+        { Title = "Closest", Icon = "zap" },
+    },
     Value = "HumanoidRootPart",
     Flag = "HitboxMode",
 })
@@ -262,7 +277,8 @@ local MediaTab = Window:CreateTab({
 
 MediaTab:CreatePlayerPicker({
     Title = "Server Players",
-    Desc = "Event-driven list with async avatars, search, and live distance.",
+    Desc = "Compact dropdown with avatars, search, and live distance.",
+    Icon = "users",
     Multi = false,
     ShowDistance = true,
     Flag = "SelectedPlayer",
@@ -273,7 +289,7 @@ MediaTab:CreatePlayerPicker({
 
 MediaTab:CreateImageCard({
     Title = "Featured Asset Preview",
-    Desc = "Supports rbxassetid://, numeric IDs, rbxthumb://, and URLs. Click image for fullscreen Lightbox!",
+    Desc = "Supports custom Size/Height, Fit/Crop, rbxassetid://, rbxthumb://, and fullscreen Lightbox!",
     Image = "rbxassetid://4483362458",
     Height = 140,
     ScaleType = "Fit",
@@ -284,8 +300,9 @@ MediaTab:CreateImageCard({
 
 MediaTab:CreateImageCarousel({
     Title = "Thumbnail Gallery",
-    Desc = "Multi-slide gallery with dot indicators and Lightbox zoom.",
-    Height = 150,
+    Desc = "Full-view Fit gallery with custom height, dot indicators, and Lightbox zoom.",
+    Height = 165,
+    ScaleType = "Fit",
     Images = {
         { Image = LazySunset:GameThumbnail(1818), Title = "Classic Crossroads" },
         { Image = LazySunset:PlayerThumbnail(1), Title = "Roblox Avatar Thumbnail" },
@@ -463,6 +480,20 @@ SettingsTab:CreateDropdown({
     Callback = function(lang)
         LazySunset:SetLocale(lang)
         Window:Notify({ Title = "Locale", Content = "Language set to: " .. lang, Type = "Info", Duration = 2 })
+    end,
+})
+
+SettingsTab:CreateToggle({
+    Title = "Theme Background Image",
+    Desc = "Applies a custom image background across the window.",
+    Icon = "image",
+    Value = false,
+    Callback = function(v)
+        if v then
+            Window:SetBackgroundImage(LazySunset:GameThumbnail(1818), 0.78)
+        else
+            Window:ClearBackgroundImage()
+        end
     end,
 })
 
