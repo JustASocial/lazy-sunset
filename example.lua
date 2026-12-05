@@ -1,0 +1,525 @@
+--[[
+    Lazy Sunset UI Library — Complete Showcase (example.lua)
+    Demonstrates:
+      - KeySystem, OpenButton (drag-vs-tap), FloatingHUD, RadialWheel, CommandPalette (Ctrl+K)
+      - Dual Render Engine (Standard <-> Glass) & all 5 MD3 Themes + Seed Generator
+      - Smart Tab Virtualization + O(1) FlagRegistry + Debounced ConfigManager
+      - All 16 Base Elements + All 20 New Elements & Mechanics
+--]]
+
+local LazySunset = loadstring(game:HttpGet("https://raw.githubusercontent.com/JustASocial/lazy-sunset/main/main.lua"))()
+
+-- Optional localization ("en" or "ru")
+LazySunset:SetLocale("en")
+
+-- Create Window with MD3 styling, KeySystem, and Debounced ConfigManager
+local Window = LazySunset:CreateWindow({
+    Title = "Lazy Sunset Hub",
+    Subtitle = "Modern Material Design 3 • v1.0",
+    Icon = "sparkles",
+    Theme = "Lazy Sunset", -- "Lazy Sunset" | "Obsidian Cobalt" | "Emerald Mist" | "Amethyst Night" | "Porcelain Light"
+    Mode = "Glass", -- "Standard" | "Glass"
+    GlassTransparency = 0.34,
+    Size = UDim2.fromOffset(740, 500),
+    ToggleUIKeybind = Enum.KeyCode.RightShift,
+    SecureMode = true,
+    Virtualize = true,
+    Favorites = true,
+    Folder = "LazySunsetShowcase",
+    OpenButton = {
+        Title = "Lazy Sunset",
+        Icon = "sun",
+    },
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = "LazySunsetShowcase",
+        FileName = "profile_default",
+        AutoSave = true,
+        AutoLoad = false,
+    },
+    KeySystem = true,
+    KeySettings = {
+        Title = "Lazy Sunset Access",
+        Subtitle = "Key Verification",
+        Note = "Enter demo key: lazy-sunset",
+        FileName = "demo_key",
+        SaveKey = true,
+        Key = { "lazy-sunset", "demo" },
+        GetKeyLink = "https://github.com/JustASocial/lazy-sunset",
+    },
+})
+
+-- Floating HUD / Watermark (stays visible even when Window is minimized)
+local HUD = Window:FloatingHUD({
+    Title = "Lazy Sunset",
+    ShowFPS = true,
+    ShowPing = true,
+    ShowTime = true,
+    Interval = 0.5,
+    Tags = { Mode = "Glass" },
+})
+
+-- Radial Wheel (Hold V + move pointer + release to trigger slot)
+Window:RadialWheel({
+    Key = Enum.KeyCode.V,
+    Slots = {
+        { Title = "Toggle UI", Icon = "eye", Callback = function() Window:Toggle() end },
+        { Title = "Search", Icon = "search", Callback = function() Window:OpenCommandPalette() end },
+        { Title = "Glass", Icon = "sparkles", Callback = function() Window:SetMode("Glass") end },
+        { Title = "Standard", Icon = "layers", Callback = function() Window:SetMode("Standard") end },
+        { Title = "Sunset", Icon = "sun", Callback = function() Window:SetTheme("Lazy Sunset") end },
+        { Title = "Cobalt", Icon = "compass", Callback = function() Window:SetTheme("Obsidian Cobalt") end },
+    },
+})
+
+--==============================================================================
+-- TAB 1: COMBAT & AUTOMATION (with Segmented SubTabs + Group + Core Elements)
+--==============================================================================
+local CombatTab = Window:CreateTab({
+    Title = "Combat",
+    Icon = "sword",
+})
+
+local FarmSub = CombatTab:CreateSubTab({ Title = "Auto Farm", Icon = "zap" })
+local TargetSub = CombatTab:CreateSubTab({ Title = "Targeting", Icon = "compass" })
+local VisualSub = CombatTab:CreateSubTab({ Title = "Visuals", Icon = "eye" })
+
+-- Callout Banner
+FarmSub:CreateCallout({
+    Title = "Smart Tab Virtualization Active",
+    Desc = "Inactive tabs stay unmounted until opened while Flags, Configs, and CommandPalette remain O(1) accessible.",
+    Type = "Info",
+    ActionText = "Command Palette",
+    ActionCallback = function()
+        Window:OpenCommandPalette()
+    end,
+})
+
+-- Side-by-side Group of Stat cards
+local StatsGroup = FarmSub:CreateGroup({ Direction = "Row", Columns = 3, Gap = 8 })
+local KillsStat = StatsGroup:CreateStat({ Title = "Targets Cleared", Value = "1,284", Delta = "+14%", Icon = "sword" })
+StatsGroup:CreateStat({ Title = "Session Uptime", Value = "42m", Delta = "0 Drops", Icon = "activity" })
+StatsGroup:CreateStat({ Title = "Active Mode", Value = "MD3", Delta = "60 FPS", Icon = "sparkles" })
+
+FarmSub:CreateSection({ Title = "Core Controls", Icon = "sliders" })
+
+local AutoFarmToggle = FarmSub:CreateToggle({
+    Title = "Enable Auto Farm",
+    Desc = "Automatically engages nearby targets using selected combat mode.",
+    Icon = "zap",
+    Value = true,
+    Style = "Switch",
+    Flag = "AutoFarmEnabled",
+    Callback = function(state)
+        HUD:SetTag("Farm", state and "ON" or "OFF")
+    end,
+})
+
+FarmSub:CreateToggle({
+    Title = "Accept Quests Automatically",
+    Desc = "Uses MD3 Checkbox style for secondary boolean options.",
+    Style = "Checkbox",
+    Value = false,
+    Flag = "AutoQuest",
+    Callback = function(state)
+        print("AutoQuest:", state)
+    end,
+})
+
+local FarmModeDropdown = FarmSub:CreateDropdown({
+    Title = "Farming Method",
+    Desc = "Searchable single-select dropdown with option icons.",
+    Options = {
+        { Title = "Level Grind", Icon = "sword" },
+        { Title = "Boss Rush", Icon = "shield" },
+        { Title = "Material Farm", Icon = "layers" },
+        { Title = "Chest Route", Icon = "compass" },
+    },
+    Value = "Level Grind",
+    Flag = "FarmMethod",
+    Callback = function(selected)
+        print("Selected method:", selected)
+    end,
+})
+
+FarmSub:CreateDropdown({
+    Title = "Target Priorities",
+    Desc = "Multi-select dropdown with AllowNone enabled.",
+    Options = { "Minions", "Elites", "Raid Boss", "World Events" },
+    Value = { "Elites", "Raid Boss" },
+    Multi = true,
+    AllowNone = true,
+    Flag = "TargetPriorities",
+})
+
+FarmSub:CreateSlider({
+    Title = "Attack Distance",
+    Desc = "Smooth slider with editable numeric input on the right.",
+    Min = 5,
+    Max = 120,
+    Step = 0.5,
+    Value = 28.5,
+    Suffix = "m",
+    Flag = "AttackDistance",
+})
+
+FarmSub:CreateRangeSlider({
+    Title = "Target Level Range",
+    Desc = "Dual-handle Min–Max range slider on a single MD3 track.",
+    Min = 1,
+    Max = 2500,
+    Step = 10,
+    Value = { 450, 1800 },
+    Suffix = " Lv",
+    Flag = "LevelRange",
+})
+
+local ActionGroup = FarmSub:CreateGroup({ Direction = "Row", Columns = 2, Gap = 8 })
+ActionGroup:CreateButton({
+    Title = "Increment Kills",
+    Desc = "Filled MD3 primary action.",
+    Variant = "Filled",
+    ButtonText = "Add +1",
+    Callback = function()
+        KillsStat:SetValue("1,285", "+15%")
+        Window:Notify({ Title = "Updated", Content = "Kill counter incremented!", Type = "Success", Duration = 2.5 })
+    end,
+})
+ActionGroup:CreateButton({
+    Title = "Refresh Methods",
+    Desc = "Outlined secondary button.",
+    Variant = "Outlined",
+    ButtonText = "Refresh",
+    Callback = function()
+        FarmModeDropdown:Refresh({ "Level Grind", "Boss Rush", "Event Arena" }, false)
+    end,
+})
+
+-- SubTab 2: Targeting
+TargetSub:CreateChipGroup({
+    Title = "Hitbox Mode",
+    Desc = "Single-choice MD3 ChipGroup.",
+    Options = { "Head", "UpperTorso", "HumanoidRootPart", "Closest" },
+    Value = "HumanoidRootPart",
+    Flag = "HitboxMode",
+})
+
+TargetSub:CreateChipGroup({
+    Title = "Whitelist Filters",
+    Desc = "Multi-select filter chips with auto-wrap.",
+    Options = { "Friends", "Crew Members", "Low HP", "Safezone Bypass", "Auto Dodge" },
+    Value = { "Friends", "Crew Members" },
+    Multi = true,
+    Flag = "TargetFilters",
+})
+
+TargetSub:CreateStepper({
+    Title = "Max Concurrent Targets",
+    Desc = "Hold - or + for smooth acceleration.",
+    Min = 1,
+    Max = 25,
+    Step = 1,
+    Value = 4,
+    Suffix = " mobs",
+    Flag = "MaxTargets",
+})
+
+TargetSub:CreateKeybind({
+    Title = "Quick Attack Bind",
+    Desc = "Supports Toggle, Hold, and Always modes with conflict protection.",
+    Value = Enum.KeyCode.G,
+    Mode = "Toggle",
+    Flag = "QuickAttackBind",
+    OnToggle = function(active)
+        print("Quick Attack active:", active)
+    end,
+})
+
+-- SubTab 3: Visuals
+VisualSub:CreateColorpicker({
+    Title = "ESP Accent Color",
+    Desc = "Full HSV palette, Alpha slider, Hex & RGB input.",
+    Value = Color3.fromRGB(255, 123, 84),
+    Alpha = 0.9,
+    Flag = "ESPColor",
+})
+
+VisualSub:CreateInput({
+    Title = "Custom Webhook URL",
+    Desc = "Single-line input with leading icon and clear button.",
+    Placeholder = "https://discord.com/api/webhooks/...",
+    InputIcon = "globe",
+    Flag = "WebhookURL",
+})
+
+--==============================================================================
+-- TAB 2: PLAYERS & MEDIA (Virtualizes until clicked!)
+--==============================================================================
+local MediaTab = Window:CreateTab({
+    Title = "Players & Media",
+    Icon = "image",
+})
+
+MediaTab:CreatePlayerPicker({
+    Title = "Server Players",
+    Desc = "Event-driven list with async avatars, search, and live distance.",
+    Multi = false,
+    ShowDistance = true,
+    Flag = "SelectedPlayer",
+    Callback = function(plrName)
+        Window:Notify({ Title = "Player Selected", Content = tostring(plrName), Type = "Info", Duration = 2 })
+    end,
+})
+
+MediaTab:CreateImageCard({
+    Title = "Featured Asset Preview",
+    Desc = "Supports rbxassetid://, numeric IDs, rbxthumb://, and URLs. Click image for fullscreen Lightbox!",
+    Image = "rbxassetid://4483362458",
+    Height = 140,
+    ScaleType = "Fit",
+    Buttons = {
+        { Title = "Copy Asset ID", Callback = function() Window:Notify({ Title = "Asset", Content = "rbxassetid://4483362458", Duration = 2 }) end },
+    },
+})
+
+MediaTab:CreateImageCarousel({
+    Title = "Thumbnail Gallery",
+    Desc = "Multi-slide gallery with dot indicators and Lightbox zoom.",
+    Height = 150,
+    Images = {
+        { Image = LazySunset:GameThumbnail(1818), Title = "Classic Crossroads" },
+        { Image = LazySunset:PlayerThumbnail(1), Title = "Roblox Avatar Thumbnail" },
+        { Image = "rbxassetid://7733960981", Title = "Icon Showcase" },
+    },
+})
+
+MediaTab:CreateParagraph({
+    Title = "Material Design 3 Architecture",
+    Content = "Right-click (PC) or long-press (Mobile) any card to pin it to Favorites, assign a quick keybind, reset to default, or copy its Flag/Value.",
+    Buttons = {
+        { Title = "Show Dialog", Callback = function()
+            Window:Dialog({
+                Title = "Confirm Action",
+                Content = "This is a native Material Design 3 modal dialog with backdrop scrim.",
+                Icon = "info",
+            })
+        end },
+    },
+})
+
+local AdvAccordion = MediaTab:CreateAccordion({
+    Title = "Advanced Media Options",
+    Desc = "Collapsible container with lazy child mounting.",
+    Expanded = false,
+})
+AdvAccordion:CreateToggle({
+    Title = "High-Res Thumbnails",
+    Value = true,
+    Flag = "HiResThumbs",
+})
+AdvAccordion:CreateInput({
+    Title = "Notes (Textarea)",
+    MultiLine = true,
+    Placeholder = "Write multi-line hub notes here...",
+    Flag = "HubNotes",
+})
+
+--==============================================================================
+-- TAB 3: TELEMETRY & LOGS
+--==============================================================================
+local TelemetryTab = Window:CreateTab({
+    Title = "Telemetry",
+    Icon = "activity",
+})
+
+local FpsGraph = TelemetryTab:CreateLiveGraph({
+    Title = "Real-Time Physics FPS",
+    Suffix = " FPS",
+    Min = 0,
+    Max = 70,
+    Interval = 0.5,
+    Feed = function()
+        local ok, fps = pcall(function() return math.round(workspace:GetRealPhysicsFPS()) end)
+        return ok and fps or 60
+    end,
+})
+FpsGraph:Push(60)
+
+local LoadProgress = TelemetryTab:CreateProgressBar({
+    Title = "Module Warmup Progress",
+    Value = 82,
+    Max = 100,
+    Suffix = "%",
+})
+
+TelemetryTab:CreateKeyValueTable({
+    Title = "Environment Diagnostics (Click Row to Copy)",
+    Rows = {
+        { Key = "Library", Value = "Lazy Sunset v" .. LazySunset.Version },
+        { Key = "Render Mode", Value = Window.Mode },
+        { Key = "PlaceId", Value = tostring(game.PlaceId) },
+        { Key = "Virtualization", Value = "Enabled (Zero Idle Loops)" },
+    },
+})
+
+local LogConsole = TelemetryTab:CreateConsole({
+    Title = "Runtime Console",
+    MaxLines = 100,
+    Height = 130,
+})
+LogConsole:Info("Lazy Sunset initialized in non-blocking mode.")
+LogConsole:Success("O(1) FlagRegistry and CommandIndex ready.")
+LogConsole:Warn("Hold [V] to open the Radial Quick Wheel.")
+
+TelemetryTab:CreateCode({
+    Title = "Quick Loadstring Snippet",
+    Language = "LUAU",
+    Code = 'local LazySunset = loadstring(game:HttpGet("https://raw.githubusercontent.com/JustASocial/lazy-sunset/main/main.lua"))()\nlocal Window = LazySunset:CreateWindow({ Title = "My Hub", Mode = "Glass" })',
+})
+
+TelemetryTab:CreateDivider("End of Telemetry")
+TelemetryTab:CreateSpace(8)
+
+--==============================================================================
+-- TAB 4: THEMES, DUAL MODE & CONFIG MANAGER
+--==============================================================================
+local SettingsTab = Window:CreateTab({
+    Title = "Themes & Config",
+    Icon = "palette",
+})
+
+SettingsTab:CreateSection({ Title = "Dual Render Engine & MD3 Themes", Icon = "sparkles" })
+
+SettingsTab:CreateDropdown({
+    Title = "Render Mode",
+    Desc = "Switch seamlessly between opaque MD3 Standard and Liquid Glass.",
+    Options = { "Standard", "Glass" },
+    Value = Window.Mode,
+    Flag = "RenderMode",
+    Callback = function(mode)
+        Window:SetMode(mode)
+        HUD:SetTag("Mode", mode)
+    end,
+})
+
+SettingsTab:CreateSlider({
+    Title = "Glass Transparency",
+    Min = 0.10,
+    Max = 0.75,
+    Step = 0.02,
+    Value = 0.34,
+    Flag = "GlassAlpha",
+    Callback = function(v)
+        Window:SetGlassTransparency(v)
+    end,
+})
+
+SettingsTab:CreateDropdown({
+    Title = "Built-in MD3 Theme",
+    Options = { "Lazy Sunset", "Obsidian Cobalt", "Emerald Mist", "Amethyst Night", "Porcelain Light" },
+    Value = "Lazy Sunset",
+    Flag = "SelectedTheme",
+    Callback = function(tName)
+        Window:SetTheme(tName)
+    end,
+})
+
+local seedDark = true
+SettingsTab:CreateToggle({
+    Title = "Seed Generator Dark Mode",
+    Value = true,
+    Callback = function(v)
+        seedDark = v
+    end,
+})
+
+SettingsTab:CreateColorpicker({
+    Title = "MD3 Seed Color Generator",
+    Desc = "Generates a full 16-token MD3 palette dynamically from any seed color.",
+    Value = Color3.fromRGB(255, 123, 84),
+    Callback = function(seedCol)
+        local gen = LazySunset:GenerateThemeFromSeed(seedCol, seedDark)
+        Window:SetTheme(gen)
+    end,
+})
+
+SettingsTab:CreateSlider({
+    Title = "UI Scale",
+    Min = 0.75,
+    Max = 1.35,
+    Step = 0.05,
+    Value = 1.0,
+    Suffix = "x",
+    Flag = "UIScale",
+    Callback = function(s)
+        Window:SetScale(s)
+    end,
+})
+
+SettingsTab:CreateDropdown({
+    Title = "Interface Language",
+    Options = { "en", "ru" },
+    Value = "en",
+    Callback = function(lang)
+        LazySunset:SetLocale(lang)
+        Window:Notify({ Title = "Locale", Content = "Language set to: " .. lang, Type = "Info", Duration = 2 })
+    end,
+})
+
+SettingsTab:CreateToggle({
+    Title = "Show Floating HUD",
+    Value = true,
+    Callback = function(v)
+        HUD:SetVisible(v)
+    end,
+})
+
+SettingsTab:CreateSection({ Title = "Configuration Profiles", Icon = "folder" })
+
+local profileNameInput = SettingsTab:CreateInput({
+    Title = "Profile Name",
+    Value = "profile_default",
+    Placeholder = "Enter profile name...",
+})
+
+local CfgGroup = SettingsTab:CreateGroup({ Direction = "Row", Columns = 3, Gap = 8 })
+CfgGroup:CreateButton({
+    Title = "Save Profile",
+    Variant = "Filled",
+    ButtonText = "Save",
+    Callback = function()
+        Window.ConfigManager:Save(profileNameInput.Value)
+        Window:Notify({ Title = "Config Saved", Content = profileNameInput.Value, Type = "Success", Duration = 2.5 })
+    end,
+})
+CfgGroup:CreateButton({
+    Title = "Load Profile",
+    Variant = "Tonal",
+    ButtonText = "Load",
+    Callback = function()
+        local ok = Window.ConfigManager:Load(profileNameInput.Value)
+        Window:Notify({
+            Title = ok and "Config Loaded" or "Not Found",
+            Content = profileNameInput.Value,
+            Type = ok and "Success" or "Warning",
+            Duration = 2.5,
+        })
+    end,
+})
+CfgGroup:CreateButton({
+    Title = "Export Clipboard",
+    Variant = "Outlined",
+    ButtonText = "Export",
+    Callback = function()
+        Window.ConfigManager:Export()
+        Window:Notify({ Title = "Exported", Content = "Config JSON copied to clipboard.", Type = "Success", Duration = 2.5 })
+    end,
+})
+
+-- Synchronous O(1) Flag access works even for elements on unopened tabs:
+task.defer(function()
+    if Window.Flags["MaxTargets"] then
+        Window.Flags["MaxTargets"]:Set(6, true)
+    end
+    LoadProgress:Set(100)
+end)
