@@ -3532,6 +3532,20 @@ local function RegisterElementHandle(container, opts, elemType, defaultVal)
     local desc = opts.Desc or opts.Description or opts.Subtitle or ""
     local flag = opts.Flag
 
+    local initStyle = type(opts.Style) == "table" and opts.Style or nil
+    if opts.BackgroundColor or opts.AccentColor or opts.TextColor or opts.StrokeColor or opts.Transparency or opts.BackgroundImage or opts.Living or opts.CornerRadius then
+        initStyle = initStyle or {}
+        if opts.BackgroundColor and not initStyle.BackgroundColor then initStyle.BackgroundColor = opts.BackgroundColor end
+        if opts.AccentColor and not initStyle.AccentColor then initStyle.AccentColor = opts.AccentColor end
+        if opts.TextColor and not initStyle.TextColor then initStyle.TextColor = opts.TextColor end
+        if opts.StrokeColor and not initStyle.StrokeColor then initStyle.StrokeColor = opts.StrokeColor end
+        if opts.Transparency and not initStyle.Transparency then initStyle.Transparency = opts.Transparency end
+        if opts.BackgroundImage and not initStyle.BackgroundImage then initStyle.BackgroundImage = opts.BackgroundImage end
+        if opts.BackgroundImageTransparency and not initStyle.BackgroundImageTransparency then initStyle.BackgroundImageTransparency = opts.BackgroundImageTransparency end
+        if opts.CornerRadius and not initStyle.CornerRadius then initStyle.CornerRadius = opts.CornerRadius end
+        if opts.Living and initStyle.Living == nil then initStyle.Living = opts.Living end
+    end
+
     local handle = {
         Type = elemType,
         Title = title,
@@ -3553,7 +3567,7 @@ local function RegisterElementHandle(container, opts, elemType, defaultVal)
         _root = nil,
         _syncUI = nil,
         _syncMeta = nil,
-        _customStyle = type(opts.Style) == "table" and opts.Style or nil,
+        _customStyle = initStyle,
         _applyCustomStyle = nil,
         _customContextItems = type(opts.ContextMenu) == "table" and opts.ContextMenu or nil,
         _contextEnabled = opts.ContextMenu ~= false,
@@ -3581,9 +3595,65 @@ local function RegisterElementHandle(container, opts, elemType, defaultVal)
             if self._mounted and self._applyCustomStyle then
                 self._applyCustomStyle()
             end
+            if self._mounted and self._syncMeta then
+                self._syncMeta()
+            end
             if self._mounted and self._syncUI and self.Value ~= nil then
                 self._syncUI(self.Value)
             end
+        end
+        return self
+    end
+
+    function handle:SetImage(assetId, transparency, scaleType)
+        return self:Customize({
+            BackgroundImage = assetId,
+            BackgroundImageTransparency = transparency or 0.72,
+            BackgroundScaleType = scaleType or "Crop",
+        })
+    end
+
+    function handle:ClearImage()
+        if self._customStyle then
+            self._customStyle.BackgroundImage = nil
+            if self._mounted and self._applyCustomStyle then
+                self._applyCustomStyle()
+            end
+        end
+        return self
+    end
+
+    function handle:SetTransparency(alpha)
+        local a = math_clamp(tonumber(alpha) or 0, 0, 1)
+        return self:Customize({
+            Mode = "Standard",
+            Transparency = a,
+        })
+    end
+
+    function handle:SetColor(bgColor, accentColor, textColor)
+        local patch = {}
+        if bgColor ~= nil then patch.BackgroundColor = bgColor end
+        if accentColor ~= nil then patch.AccentColor = accentColor end
+        if textColor ~= nil then patch.TextColor = textColor end
+        return self:Customize(patch)
+    end
+
+    function handle:SetBind(keyCode)
+        local kc = ResolveKeyCode(keyCode, nil)
+        if self.Type == "Keybind" and type(self.Set) == "function" then
+            self:Set(kc)
+        else
+            win:_setElementQuickBind(self, kc)
+        end
+        return self
+    end
+
+    function handle:ClearBind()
+        if self.Type == "Keybind" and type(self.Clear) == "function" then
+            self:Clear()
+        else
+            win:_setElementQuickBind(self, nil)
         end
         return self
     end
@@ -3592,6 +3662,9 @@ local function RegisterElementHandle(container, opts, elemType, defaultVal)
         self._customStyle = nil
         if self._mounted and self._applyCustomStyle then
             self._applyCustomStyle()
+        end
+        if self._mounted and self._syncMeta then
+            self._syncMeta()
         end
         if self._mounted and self._syncUI and self.Value ~= nil then
             self._syncUI(self.Value)
@@ -4182,6 +4255,22 @@ local function CreateTitleDescBlock(win, parent, handle, rightReserve)
         titleLbl.Text = handle.Title
         descLbl.Text = handle.Desc or ""
         descLbl.Visible = (handle.Desc ~= nil and handle.Desc ~= "")
+        local st = handle._customStyle
+        if st and st.TextColor then
+            local tc = type(st.TextColor) == "string" and HexToColor3(st.TextColor) or st.TextColor
+            titleLbl.TextColor3 = tc
+            descLbl.TextColor3 = tc
+        else
+            titleLbl.TextColor3 = win.Theme.OnSurface
+            descLbl.TextColor3 = win.Theme.OnSurfaceVariant
+        end
+        if iconImg then
+            if st and st.AccentColor then
+                iconImg.ImageColor3 = type(st.AccentColor) == "string" and HexToColor3(st.AccentColor) or st.AccentColor
+            else
+                iconImg.ImageColor3 = win.Theme.Primary
+            end
+        end
         if handle._lockOverlay then
             handle._lockOverlay.Visible = handle.Locked
         end
@@ -5881,7 +5970,7 @@ function ContainerMixin:CreateSlider(opts)
         local trackBar = UI.Create("Frame", {
             AnchorPoint = Vector2_new(0, 0.5),
             Position = UDim2_fromScale(0, 0.5),
-            Size = UDim2_new(1, 0, 0, 6),
+            Size = UDim2_new(1, 0, 0, 5),
             BorderSizePixel = 0,
             ZIndex = 14,
             Parent = trackBg,
@@ -5901,30 +5990,36 @@ function ContainerMixin:CreateSlider(opts)
         local knob = UI.Create("Frame", {
             AnchorPoint = Vector2_new(0.5, 0.5),
             Position = UDim2_fromScale(0, 0.5),
-            Size = UDim2_fromOffset(16, 16),
+            Size = UDim2_fromOffset(14, 14),
             ZIndex = 16,
             Parent = trackBar,
         })
-        UI.Corner(knob, 8)
-        local knobStroke = UI.Stroke(knob, nil, 2, 0)
+        UI.Corner(knob, 9)
+        local knobStroke = UI.Stroke(knob, nil, 1.5, 0)
         BindTheme(self._win, knob, { BackgroundColor3 = "OnPrimary" })
         BindTheme(self._win, knobStroke, { Color = "Primary" })
 
         local valBox = UI.Create("TextBox", {
             AnchorPoint = Vector2_new(1, 0.5),
             Position = UDim2_new(1, 0, 0.5, 0),
-            Size = UDim2_fromOffset(58, 28),
+            Size = UDim2_fromOffset(56, 26),
             Font = self._win.FontSemibold,
             Text = tostring(handle.Value) .. suffix,
-            TextSize = 12,
+            TextSize = 11,
             ClearTextOnFocus = true,
             ZIndex = 14,
             Parent = rightArea,
         })
-        UI.Corner(valBox, 8)
+        UI.Corner(valBox, 7)
         local vbStroke = UI.Stroke(valBox, nil, 1, 0.35)
         BindTheme(self._win, valBox, { BackgroundColor3 = "SurfaceContainerHigh", TextColor3 = "OnSurface" })
         BindTheme(self._win, vbStroke, { Color = "OutlineVariant" })
+        valBox.Focused:Connect(function()
+            TweenManager.Play(vbStroke, Tweens.Fast, { Color = self._win.Theme.Primary, Transparency = 0 }, "sl_vb")
+        end)
+        valBox.FocusLost:Connect(function()
+            TweenManager.Play(vbStroke, Tweens.Fast, { Color = self._win.Theme.OutlineVariant, Transparency = 0.35 }, "sl_vb")
+        end)
 
         local function sync(val)
             local alpha = (maxVal > minVal) and math_clamp((val - minVal) / (maxVal - minVal), 0, 1) or 0
@@ -5952,7 +6047,7 @@ function ContainerMixin:CreateSlider(opts)
             if handle.Locked then return end
             if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
                 dragging = true
-                TweenManager.Play(knob, Tweens.Instant, { Size = UDim2_fromOffset(20, 20) }, "sl_knob_sz")
+                TweenManager.Play(knob, Tweens.Instant, { Size = UDim2_fromOffset(18, 18) }, "sl_knob_sz")
                 local mx = UI.GetPointerPos(inp)
                 setFromPointer(mx)
                 if moveConn then moveConn:Disconnect() end
@@ -5967,7 +6062,7 @@ function ContainerMixin:CreateSlider(opts)
                 endConn = UserInputService.InputEnded:Connect(function(en)
                     if en.UserInputType == Enum.UserInputType.MouseButton1 or en.UserInputType == Enum.UserInputType.Touch then
                         dragging = false
-                        TweenManager.Play(knob, Tweens.Instant, { Size = UDim2_fromOffset(16, 16) }, "sl_knob_sz")
+                        TweenManager.Play(knob, Tweens.Instant, { Size = UDim2_fromOffset(14, 14) }, "sl_knob_sz")
                         if moveConn then moveConn:Disconnect() moveConn = nil end
                         if endConn then endConn:Disconnect() endConn = nil end
                     end
@@ -6508,17 +6603,17 @@ function ContainerMixin:CreateKeybind(opts)
     EnqueueMount(self, handle, function(parent, order)
         local card = BuildElementCard(self, handle, nil)
         card.LayoutOrder = order
-        CreateTitleDescBlock(win, card, handle, 168)
+        CreateTitleDescBlock(win, card, handle, 205)
 
         local rightBox = UI.Create("Frame", {
             AnchorPoint = Vector2_new(1, 0.5),
             Position = UDim2_new(1, 0, 0.5, 0),
-            Size = UDim2_fromOffset(166, 32),
+            Size = UDim2_fromOffset(196, 30),
             BackgroundTransparency = 1,
             ZIndex = 13,
             Parent = card,
         })
-        UI.List(rightBox, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
+        UI.List(rightBox, Enum.FillDirection.Horizontal, 5, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
 
         local modeColors = {
             Toggle = "Primary",
@@ -6527,22 +6622,50 @@ function ContainerMixin:CreateKeybind(opts)
         }
 
         local modeBtn = UI.Create("TextButton", {
-            Size = UDim2_fromOffset(64, 28),
+            Size = UDim2_fromOffset(0, 26),
+            AutomaticSize = Enum.AutomaticSize.X,
             AutoButtonColor = false,
-            Font = win.FontSemibold,
-            Text = handle.Mode,
-            TextSize = 11,
+            Text = "",
             ZIndex = 13,
             Parent = rightBox,
         })
-        UI.Corner(modeBtn, 8)
+        UI.Corner(modeBtn, 7)
+        UI.Padding(modeBtn, 0, 8, 0, 8)
         local modeStroke = UI.Stroke(modeBtn, nil, 1, 0.45)
-        BindTheme(win, modeBtn, { BackgroundColor3 = "SurfaceContainerHigh" })
-        BindTheme(win, modeBtn, { TextColor3 = function(t) return t[modeColors[handle.Mode] or "Primary"] end })
-        BindTheme(win, modeStroke, { Color = function(t) return t[modeColors[handle.Mode] or "Primary"] end })
+        BindTheme(win, modeBtn, { BackgroundColor3 = "SurfaceContainerLow" })
+        BindTheme(win, modeStroke, { Color = "OutlineVariant" })
+
+        local modeInner = UI.Create("Frame", {
+            Size = UDim2_fromOffset(0, 26),
+            AutomaticSize = Enum.AutomaticSize.X,
+            BackgroundTransparency = 1,
+            ZIndex = 14,
+            Parent = modeBtn,
+        })
+        UI.List(modeInner, Enum.FillDirection.Horizontal, 5, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+
+        local modeDot = UI.Create("Frame", {
+            Size = UDim2_fromOffset(6, 6),
+            ZIndex = 14,
+            Parent = modeInner,
+        })
+        UI.Corner(modeDot, 3)
+        BindTheme(win, modeDot, { BackgroundColor3 = function(t) return t[modeColors[handle.Mode] or "Primary"] end })
+
+        local modeLbl = UI.Create("TextLabel", {
+            Size = UDim2_fromOffset(0, 26),
+            AutomaticSize = Enum.AutomaticSize.X,
+            BackgroundTransparency = 1,
+            Font = win.FontSemibold,
+            Text = handle.Mode,
+            TextSize = 11,
+            ZIndex = 14,
+            Parent = modeInner,
+        })
+        BindTheme(win, modeLbl, { TextColor3 = "OnSurfaceVariant" })
 
         local keyBtn = UI.Create("TextButton", {
-            Size = UDim2_fromOffset(0, 28),
+            Size = UDim2_fromOffset(0, 26),
             AutomaticSize = Enum.AutomaticSize.X,
             AutoButtonColor = false,
             Font = win.FontBold,
@@ -6552,13 +6675,27 @@ function ContainerMixin:CreateKeybind(opts)
             Parent = rightBox,
         })
         UI.Corner(keyBtn, 7)
-        UI.Padding(keyBtn, 0, 11, 0, 11)
+        UI.Padding(keyBtn, 0, 10, 0, 10)
         local keyStroke = UI.Stroke(keyBtn, nil, 1, 0.25)
         BindTheme(win, keyBtn, { BackgroundColor3 = "SurfaceContainerHigh", TextColor3 = "OnSurface" })
         BindTheme(win, keyStroke, { Color = "Outline" })
 
+        local clearKeyBtn = UI.Create("TextButton", {
+            Size = UDim2_fromOffset(22, 26),
+            AutoButtonColor = false,
+            Font = Enum.Font.GothamBold,
+            Text = "×",
+            TextSize = 14,
+            Visible = (opts.AllowNone ~= false) and (handle.Value ~= nil),
+            ZIndex = 13,
+            Parent = rightBox,
+        })
+        UI.Corner(clearKeyBtn, 7)
+        BindTheme(win, clearKeyBtn, { BackgroundColor3 = "SurfaceContainerLow", TextColor3 = "OnSurfaceVariant" })
+
         handle._syncUI = function(val)
             keyBtn.Text = keyName(val)
+            clearKeyBtn.Visible = (opts.AllowNone ~= false) and (val ~= nil)
         end
 
         modeBtn.MouseButton1Click:Connect(function()
@@ -6566,10 +6703,14 @@ function ContainerMixin:CreateKeybind(opts)
             local nextMode = (handle.Mode == "Toggle" and "Hold") or (handle.Mode == "Hold" and "Always") or "Toggle"
             handle.Mode = nextMode
             handle.Active = (nextMode == "Always")
-            modeBtn.Text = nextMode
+            modeLbl.Text = nextMode
             local tok = modeColors[nextMode] or "Primary"
-            TweenManager.Play(modeBtn, Tweens.Fast, { TextColor3 = win.Theme[tok] }, "kb_mode")
-            TweenManager.Play(modeStroke, Tweens.Fast, { Color = win.Theme[tok] }, "kb_mstroke")
+            TweenManager.Play(modeDot, Tweens.Fast, { BackgroundColor3 = win.Theme[tok] }, "kb_mode")
+        end)
+
+        clearKeyBtn.MouseButton1Click:Connect(function()
+            if handle.Locked then return end
+            handle:Clear()
         end)
 
         keyBtn.MouseButton1Click:Connect(function()
@@ -6585,8 +6726,16 @@ function ContainerMixin:CreateKeybind(opts)
                     handle._listening = false
                     TweenManager.Play(keyBtn, Tweens.Fast, { BackgroundColor3 = win.Theme.SurfaceContainerHigh, TextColor3 = win.Theme.OnSurface }, "kb_listen")
                     TweenManager.Play(keyStroke, Tweens.Fast, { Color = win.Theme.Outline }, "kb_listen_st")
-                    if inp.KeyCode == Enum.KeyCode.Escape or inp.KeyCode == Enum.KeyCode.Backspace then
+                    if inp.KeyCode == Enum.KeyCode.Escape then
                         keyBtn.Text = keyName(handle.Value)
+                        return
+                    end
+                    if inp.KeyCode == Enum.KeyCode.Backspace or inp.KeyCode == Enum.KeyCode.Delete then
+                        if opts.AllowNone ~= false then
+                            handle:Clear()
+                        else
+                            keyBtn.Text = keyName(handle.Value)
+                        end
                         return
                     end
                     local conflictTitle = hasConflict(inp.KeyCode)
@@ -6605,6 +6754,11 @@ function ContainerMixin:CreateKeybind(opts)
             end)
         end)
     end)
+
+    function handle:Clear()
+        self.Active = false
+        return baseSet(self, nil, false)
+    end
 
     function handle:GetState()
         return self.Mode == "Always" or self.Active
