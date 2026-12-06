@@ -505,8 +505,26 @@ end
 
 local UI = {}
 
+local function ResolveKeyCode(nameOrEnum, fallback)
+    if typeof(nameOrEnum) == "EnumItem" then
+        return nameOrEnum
+    end
+    if type(nameOrEnum) == "string" and #nameOrEnum > 0 then
+        local ok, kc = pcall(function()
+            return Enum.KeyCode[nameOrEnum]
+        end)
+        if ok and typeof(kc) == "EnumItem" then
+            return kc
+        end
+    end
+    return fallback
+end
+
 function UI.Create(className, props, children)
     local inst = Instance_new(className)
+    if inst:IsA("GuiBase2d") then
+        inst.AutoLocalize = false
+    end
     if props then
         local parent = props.Parent
         for k, v in pairs(props) do
@@ -2787,6 +2805,16 @@ local function RunKeySystem(win, keyOpts, onUnlocked)
             statusLbl.Visible = true
             statusLbl.Text = T("InvalidKey")
             BindTheme(win, statusLbl, { TextColor3 = "Error" })
+            -- Tactile horizontal shake feedback
+            task_spawn(function()
+                for _, dx in ipairs({ 9, -9, 6, -6, 3, 0 }) do
+                    if not card or not card.Parent then break end
+                    TweenManager.Play(card, TweenInfo_new(0.045, Enum.EasingStyle.Quad), {
+                        Position = UDim2_new(0.5, dx, 0.5, 0),
+                    }, "ks_shake")
+                    task_wait(0.045)
+                end
+            end)
         end
     end
 
@@ -2994,10 +3022,7 @@ end
 -- RadialWheel (up to 8 quick-access slots, hold key + event-driven pointer angle)
 function LazySunset._createRadialWheel(win, opts)
     opts = opts or {}
-    local triggerKey = opts.Key or Enum.KeyCode.V
-    if type(triggerKey) == "string" then
-        triggerKey = Enum.KeyCode[triggerKey] or Enum.KeyCode.V
-    end
+    local triggerKey = ResolveKeyCode(opts.Key, Enum.KeyCode.V)
     local slots = opts.Slots or opts.Items or {}
     local radius = opts.Radius or 118
 
@@ -3190,11 +3215,7 @@ function LazySunset._createRadialWheel(win, opts)
             rebuildSlots()
         end,
         SetKey = function(_, keyCode)
-            if type(keyCode) == "string" then
-                triggerKey = Enum.KeyCode[keyCode] or triggerKey
-            else
-                triggerKey = keyCode
-            end
+            triggerKey = ResolveKeyCode(keyCode, triggerKey)
         end,
     }
 end
@@ -3294,8 +3315,9 @@ local function InitConfigManager(win, cfgOpts)
         if type(decoded.Binds) == "table" then
             for flag, keyName in pairs(decoded.Binds) do
                 local elem = win.Flags[flag]
-                if elem and Enum.KeyCode[keyName] then
-                    win:_setElementQuickBind(elem, Enum.KeyCode[keyName])
+                local kc = ResolveKeyCode(keyName, nil)
+                if elem and kc then
+                    win:_setElementQuickBind(elem, kc)
                 end
             end
         end
@@ -3584,6 +3606,9 @@ local function RegisterElementHandle(container, opts, elemType, defaultVal)
     end
 
     function handle:Destroy()
+        if self._stopLiving then
+            self._stopLiving()
+        end
         if self.Flag and win.Flags[self.Flag] == self then
             win.Flags[self.Flag] = nil
         end
@@ -3808,6 +3833,7 @@ local function BuildElementCard(container, handle, height, hasCustomPadding)
             end
         end
     end
+    handle._stopLiving = stopLiving
     handle._applyCustomStyle = applyCardStyle
     BindMode(win, function()
         if handle._customStyle then
@@ -3961,8 +3987,8 @@ local function CreateTitleDescBlock(win, parent, handle, rightReserve)
     UI.List(titleRow, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 
     local titleLbl = UI.Create("TextLabel", {
-        Size = UDim2_new(1, 0, 0, 18),
-        AutomaticSize = Enum.AutomaticSize.None,
+        Size = UDim2_fromOffset(0, 18),
+        AutomaticSize = Enum.AutomaticSize.X,
         BackgroundTransparency = 1,
         Font = win.FontSemibold or Enum.Font.GothamSemibold,
         Text = handle.Title,
@@ -3971,6 +3997,10 @@ local function CreateTitleDescBlock(win, parent, handle, rightReserve)
         TextTruncate = Enum.TextTruncate.AtEnd,
         ZIndex = 12,
         Parent = titleRow,
+    })
+    local titleMaxConstraint = UI.Create("UISizeConstraint", {
+        MaxSize = Vector2_new(9999, 18),
+        Parent = titleLbl,
     })
     BindTheme(win, titleLbl, { TextColor3 = "OnSurface" })
 
@@ -3999,6 +4029,17 @@ local function CreateTitleDescBlock(win, parent, handle, rightReserve)
         Parent = titleRow,
     })
     BindTheme(win, favStar, { TextColor3 = "Warning" })
+
+    local function updateTitleMaxWidth()
+        local rowW = titleRow.AbsoluteSize.X
+        if rowW <= 0 then return end
+        local extra = 0
+        if bindBadge.Visible then extra = extra + math_max(28, bindBadge.AbsoluteSize.X) + 6 end
+        if favStar.Visible then extra = extra + 20 end
+        titleMaxConstraint.MaxSize = Vector2_new(math_max(40, rowW - extra), 18)
+    end
+    titleRow:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateTitleMaxWidth)
+    task_defer(updateTitleMaxWidth)
 
     local descLbl = UI.Create("TextLabel", {
         Size = UDim2_fromScale(1, 0),
@@ -4029,6 +4070,7 @@ local function CreateTitleDescBlock(win, parent, handle, rightReserve)
         else
             bindBadge.Visible = false
         end
+        task_defer(updateTitleMaxWidth)
     end
 
     return textHolder, titleLbl, descLbl
@@ -4792,10 +4834,7 @@ function LazySunset:CreateWindow(opts)
         end
     end
 
-    local toggleUiKey = opts.ToggleUIKeybind or opts.ToggleKey or Enum.KeyCode.LeftControl
-    if type(toggleUiKey) == "string" then
-        toggleUiKey = Enum.KeyCode[toggleUiKey] or Enum.KeyCode.LeftControl
-    end
+    local toggleUiKey = ResolveKeyCode(opts.ToggleUIKeybind or opts.ToggleKey, Enum.KeyCode.LeftControl)
 
     janitor:Connect(UserInputService.InputBegan, function(inp, gp)
         if gp or win._destroyed then return end
@@ -5574,8 +5613,8 @@ function ContainerMixin:CreateToggle(opts)
                 checkIc.Visible = on
                 checkIc.ImageColor3 = onAcc
             end
-            BindMode(self._win, function(_, _, _, animated)
-                if animated then sync(handle.Value) end
+            BindMode(self._win, function()
+                if box.Parent then sync(handle.Value) end
             end)
             handle._syncUI = sync
         else
@@ -5615,8 +5654,8 @@ function ContainerMixin:CreateToggle(opts)
                     BackgroundColor3 = on and onAcc or t.OnSurfaceVariant,
                 }, "sw_thumb")
             end
-            BindMode(self._win, function(_, _, _, animated)
-                if animated then sync(handle.Value) end
+            BindMode(self._win, function()
+                if track.Parent then sync(handle.Value) end
             end)
             handle._syncUI = sync
         end
@@ -5759,6 +5798,7 @@ function ContainerMixin:CreateSlider(opts)
             if handle.Locked then return end
             if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
                 dragging = true
+                TweenManager.Play(knob, Tweens.Instant, { Size = UDim2_fromOffset(20, 20) }, "sl_knob_sz")
                 local mx = UI.GetPointerPos(inp)
                 setFromPointer(mx)
                 if moveConn then moveConn:Disconnect() end
@@ -5773,6 +5813,7 @@ function ContainerMixin:CreateSlider(opts)
                 endConn = UserInputService.InputEnded:Connect(function(en)
                     if en.UserInputType == Enum.UserInputType.MouseButton1 or en.UserInputType == Enum.UserInputType.Touch then
                         dragging = false
+                        TweenManager.Play(knob, Tweens.Instant, { Size = UDim2_fromOffset(16, 16) }, "sl_knob_sz")
                         if moveConn then moveConn:Disconnect() moveConn = nil end
                         if endConn then endConn:Disconnect() endConn = nil end
                     end
@@ -5905,7 +5946,7 @@ function ContainerMixin:CreateDropdown(opts)
             local absPos = dropBtn.AbsolutePosition
             local absSize = dropBtn.AbsoluteSize
             local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2_new(1280, 720)
-            local estH = math_min(260, (#optionsList * 34) + (searchable and 52 or 16))
+            local estH = math_max(86, math_min(260, (#optionsList * 34) + (searchable and 52 or 16)))
             local px = math_clamp(absPos.X + absSize.X - menuW, 8, vp.X - menuW - 8)
             local py = absPos.Y + absSize.Y + 6
             if py + estH > vp.Y - 12 then
@@ -6243,12 +6284,14 @@ end
 -- 6. Keybind (Toggle / Hold / Always modes + conflict protection)
 function ContainerMixin:CreateKeybind(opts)
     opts = opts or {}
-    local rawKey = opts.Value or opts.CurrentKeybind or opts.Key or Enum.KeyCode.F
-    if type(rawKey) == "string" then
-        rawKey = Enum.KeyCode[rawKey] or Enum.KeyCode.F
-    end
+    local rawKey = ResolveKeyCode(opts.Value or opts.CurrentKeybind or opts.Key, Enum.KeyCode.F)
     local keyMode = opts.Mode or "Toggle" -- Toggle | Hold | Always
     local handle = RegisterElementHandle(self, opts, "Keybind", rawKey)
+    local baseSet = handle.Set
+    function handle:Set(val, silent)
+        local resolved = ResolveKeyCode(val, self.Value)
+        return baseSet(self, resolved, silent)
+    end
     handle.Mode = keyMode
     handle.Active = (keyMode == "Always")
     local win = self._win
