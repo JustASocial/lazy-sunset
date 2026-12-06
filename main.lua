@@ -2040,6 +2040,9 @@ local function InitContextMenu(win)
                             if gp then return end
                             if inp.UserInputType == Enum.UserInputType.Keyboard and inp.KeyCode ~= Enum.KeyCode.Unknown then
                                 conn:Disconnect()
+                                if inp.KeyCode == Enum.KeyCode.Escape or inp.KeyCode == Enum.KeyCode.Backspace then
+                                    return
+                                end
                                 win:_setElementQuickBind(element, inp.KeyCode)
                             end
                         end)
@@ -2098,14 +2101,15 @@ local function InitContextMenu(win)
                     element:Customize({ Mode = nextM })
                 end,
             })
-            table_insert(actions, {
-                Label = "Accent: Theme / Random",
-                Icon = "palette",
-                Fn = function()
-                    local hRand = math_random()
-                    element:Customize({ AccentColor = Color3_fromHSV(hRand, 0.72, 0.92) })
-                end,
-            })
+            if element._customStyle and next(element._customStyle) ~= nil then
+                table_insert(actions, {
+                    Label = "Reset Card Style",
+                    Icon = "palette",
+                    Fn = function()
+                        element:ResetStyle()
+                    end,
+                })
+            end
         end
 
         if element.Lock and element.Unlock then
@@ -2114,17 +2118,6 @@ local function InitContextMenu(win)
                 Icon = element.Locked and "unlock" or "lock",
                 Fn = function()
                     if element.Locked then element:Unlock() else element:Lock() end
-                end,
-            })
-        end
-
-        if element.SetVisible then
-            table_insert(actions, {
-                Label = "Hide Element",
-                Icon = "eye",
-                Fn = function()
-                    element:SetVisible(false)
-                    win:Notify({ Title = element.Title, Content = "Hidden (use Command Palette to jump/restore)", Duration = 2.5 })
                 end,
             })
         end
@@ -3499,6 +3492,17 @@ local function RegisterElementHandle(container, opts, elemType, defaultVal)
         return self
     end
 
+    function handle:ResetStyle()
+        self._customStyle = nil
+        if self._mounted and self._applyCustomStyle then
+            self._applyCustomStyle()
+        end
+        if self._mounted and self._syncUI and self.Value ~= nil then
+            self._syncUI(self.Value)
+        end
+        return self
+    end
+
     function handle:OnChanged(fn)
         if type(fn) == "function" then
             table_insert(self._callbacks, fn)
@@ -3745,11 +3749,34 @@ local function BuildElementCard(container, handle, height, hasCustomPadding)
         end
     end
 
+    local function restoreCardBaseAppearance()
+        local effMode = (handle._customStyle and handle._customStyle.Mode) or win.Mode
+        local t = win.Theme
+        cardCorner.CornerRadius = UDim_new(0, (handle._customStyle and handle._customStyle.CornerRadius) or win.CornerRadius or 12)
+        card.BackgroundColor3 = t.SurfaceContainer
+        if effMode == "Glass" then
+            local g = (handle._customStyle and handle._customStyle.GlassTransparency) or win.GlassTransparency or 0.34
+            card.BackgroundTransparency = math_clamp(g * 0.56, 0.12, 0.60)
+            stroke.Color = t.IsDark and Color3_fromRGB(255, 255, 255) or t.Outline
+            stroke.Transparency = 0.72
+            stroke.Thickness = 1
+            if glassGrad then glassGrad.Enabled = true end
+        else
+            card.BackgroundTransparency = (handle._customStyle and handle._customStyle.Transparency) or 0
+            stroke.Color = t.OutlineVariant
+            stroke.Transparency = 0.45
+            stroke.Thickness = 1
+            if glassGrad then glassGrad.Enabled = false end
+        end
+    end
+
     local function applyCardStyle()
+        stopLiving()
+        restoreCardBaseAppearance()
         local st = handle._customStyle
-        if not st then return end
-        if st.CornerRadius then
-            cardCorner.CornerRadius = UDim_new(0, st.CornerRadius)
+        if not st then
+            if cardBgImg then cardBgImg.Visible = false end
+            return
         end
         if st.BackgroundColor then
             local c = type(st.BackgroundColor) == "string" and HexToColor3(st.BackgroundColor) or st.BackgroundColor
@@ -3790,7 +3817,6 @@ local function BuildElementCard(container, handle, height, hasCustomPadding)
             cardBgImg.Visible = false
         end
 
-        stopLiving()
         if st.Living then
             local cfg = type(st.Living) == "table" and st.Living or {}
             local target = cfg.Target or "Both" -- Border | Fill | Both
@@ -4377,10 +4403,21 @@ function LazySunset:CreateWindow(opts)
     -- Event-driven dragging on TopBar
     MakeDraggable(win, topBar, mainFrame, nil, 4)
 
+    -- Subtle 1px header divider rule
+    local headerRule = UI.Create("Frame", {
+        Position = UDim2_fromOffset(12, 52),
+        Size = UDim2_new(1, -24, 0, 1),
+        BorderSizePixel = 0,
+        BackgroundTransparency = 0.55,
+        ZIndex = 5,
+        Parent = mainFrame,
+    })
+    BindTheme(win, headerRule, { BackgroundColor3 = "OutlineVariant" })
+
     -- Body Container below TopBar
     local body = UI.Create("Frame", {
-        Position = UDim2_fromOffset(12, 54),
-        Size = UDim2_new(1, -24, 1, -66),
+        Position = UDim2_fromOffset(12, 58),
+        Size = UDim2_new(1, -24, 1, -70),
         BackgroundTransparency = 1,
         ZIndex = 4,
         Parent = mainFrame,
@@ -5651,8 +5688,10 @@ function ContainerMixin:CreateToggle(opts)
                 TweenManager.Play(thumb, Tweens.Expressive, {
                     Position = on and UDim2_new(0, 34, 0.5, 0) or UDim2_new(0, 14, 0.5, 0),
                     Size = on and UDim2_fromOffset(22, 22) or UDim2_fromOffset(16, 16),
+                }, "sw_thumb_geom")
+                TweenManager.Play(thumb, Tweens.Fast, {
                     BackgroundColor3 = on and onAcc or t.OnSurfaceVariant,
-                }, "sw_thumb")
+                }, "sw_thumb_col")
             end
             BindMode(self._win, function()
                 if track.Parent then sync(handle.Value) end
