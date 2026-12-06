@@ -2014,19 +2014,93 @@ local function InitContextMenu(win)
     overlay.MouseButton1Click:Connect(hide)
     overlay.MouseButton2Click:Connect(hide)
 
+    win._contextConfig = {
+        Enabled = true,
+        ShowFavorites = true,
+        ShowCopyText = true,
+        ShowCopyFlag = false,
+        ShowCopyValue = false,
+        ShowReset = false,
+        ShowBind = false,
+        ShowCustomize = false,
+        ShowLock = false,
+        CustomItems = {},
+    }
+
+    function win:SetContextMenuConfig(cfg)
+        if type(cfg) == "table" then
+            for k, v in pairs(cfg) do
+                self._contextConfig[k] = v
+            end
+        end
+        return self
+    end
+
+    function win:AddContextMenuItem(item)
+        if type(item) == "table" and item.Label then
+            self._contextConfig.CustomItems = self._contextConfig.CustomItems or {}
+            table_insert(self._contextConfig.CustomItems, item)
+        end
+        return self
+    end
+
     win._showContextMenu = function(element, x, y)
+        local cfg = win._contextConfig
+        if cfg.Enabled == false or element._contextEnabled == false then
+            return
+        end
         hide()
         local actions = {}
 
-        table_insert(actions, {
-            Label = element.Favorited and T("UnpinFavorite") or T("PinFavorite"),
-            Icon = "star",
-            Fn = function()
-                win:_toggleFavorite(element)
-            end,
-        })
+        if cfg.ShowFavorites ~= false then
+            table_insert(actions, {
+                Label = element.Favorited and T("UnpinFavorite") or T("PinFavorite"),
+                Icon = "star",
+                Fn = function()
+                    win:_toggleFavorite(element)
+                end,
+            })
+        end
 
-        if element.SetBind or element.Type == "Toggle" or element.Type == "Button" then
+        if cfg.ShowCopyText ~= false then
+            table_insert(actions, {
+                Label = "Copy Text",
+                Icon = "copy",
+                Fn = function()
+                    local txt = element.Title or ""
+                    if element.Desc and element.Desc ~= "" then
+                        txt = txt .. " - " .. element.Desc
+                    end
+                    Env.SetClipboard(txt)
+                    win:Notify({ Title = T("Copied"), Content = txt, Type = "Success", Duration = 2 })
+                end,
+            })
+        end
+
+        if cfg.ShowCopyFlag and element.Flag then
+            table_insert(actions, {
+                Label = T("CopyFlag"),
+                Icon = "copy",
+                Fn = function()
+                    Env.SetClipboard(element.Flag)
+                    win:Notify({ Title = T("Copied"), Content = element.Flag, Type = "Success", Duration = 2 })
+                end,
+            })
+        end
+
+        if cfg.ShowCopyValue and element.Value ~= nil then
+            table_insert(actions, {
+                Label = T("CopyValue"),
+                Icon = "copy",
+                Fn = function()
+                    local v = type(element.Value) == "table" and (Env.JsonEncode(element.Value) or tostring(element.Value)) or tostring(element.Value)
+                    Env.SetClipboard(v)
+                    win:Notify({ Title = T("Copied"), Content = v, Type = "Success", Duration = 2 })
+                end,
+            })
+        end
+
+        if cfg.ShowBind and (element.SetBind or element.Type == "Toggle" or element.Type == "Button") then
             table_insert(actions, {
                 Label = element._quickBindKey and (T("ClearBind") .. " [" .. element._quickBindKey.Name .. "]") or T("BindKey"),
                 Icon = "key",
@@ -2051,7 +2125,7 @@ local function InitContextMenu(win)
             })
         end
 
-        if element.Reset then
+        if cfg.ShowReset and element.Reset then
             table_insert(actions, {
                 Label = T("ResetDefault"),
                 Icon = "refresh-cw",
@@ -2061,30 +2135,7 @@ local function InitContextMenu(win)
             })
         end
 
-        if element.Flag then
-            table_insert(actions, {
-                Label = T("CopyFlag"),
-                Icon = "copy",
-                Fn = function()
-                    Env.SetClipboard(element.Flag)
-                    win:Notify({ Title = T("Copied"), Content = element.Flag, Type = "Success", Duration = 2 })
-                end,
-            })
-        end
-
-        if element.Value ~= nil then
-            table_insert(actions, {
-                Label = T("CopyValue"),
-                Icon = "copy",
-                Fn = function()
-                    local v = type(element.Value) == "table" and (Env.JsonEncode(element.Value) or tostring(element.Value)) or tostring(element.Value)
-                    Env.SetClipboard(v)
-                    win:Notify({ Title = T("Copied"), Content = v, Type = "Success", Duration = 2 })
-                end,
-            })
-        end
-
-        if element.Customize then
+        if cfg.ShowCustomize and element.Customize then
             table_insert(actions, {
                 Label = (element._customStyle and element._customStyle.Living) and "Living: Off" or "Living: Rainbow Flow",
                 Icon = "zap",
@@ -2112,7 +2163,7 @@ local function InitContextMenu(win)
             end
         end
 
-        if element.Lock and element.Unlock then
+        if cfg.ShowLock and element.Lock and element.Unlock then
             table_insert(actions, {
                 Label = element.Locked and "Unlock Element" or "Lock Element",
                 Icon = element.Locked and "unlock" or "lock",
@@ -2122,6 +2173,39 @@ local function InitContextMenu(win)
             })
         end
 
+        -- Per-window & per-element custom items
+        if type(cfg.CustomItems) == "table" then
+            for _, item in ipairs(cfg.CustomItems) do
+                if type(item) == "table" and item.Label then
+                    table_insert(actions, {
+                        Label = item.Label,
+                        Icon = item.Icon or "sparkles",
+                        Fn = function()
+                            if type(item.Callback) == "function" then task_spawn(item.Callback, element) end
+                        end,
+                    })
+                end
+            end
+        end
+        if type(element._customContextItems) == "table" then
+            for _, item in ipairs(element._customContextItems) do
+                if type(item) == "table" and item.Label then
+                    table_insert(actions, {
+                        Label = item.Label,
+                        Icon = item.Icon or "sparkles",
+                        Fn = function()
+                            if type(item.Callback) == "function" then task_spawn(item.Callback, element) end
+                        end,
+                    })
+                end
+            end
+        end
+
+        if #actions == 0 then
+            return
+        end
+
+        local curTheme = win.Theme
         for i, act in ipairs(actions) do
             local btn = UI.Create("TextButton", {
                 Size = UDim2_new(1, 0, 0, 32),
@@ -2135,12 +2219,12 @@ local function InitContextMenu(win)
             UI.Corner(btn, 8)
             local stateLayer = UI.Create("Frame", {
                 Size = UDim2_fromScale(1, 1),
+                BackgroundColor3 = curTheme.Primary,
                 BackgroundTransparency = 1,
                 ZIndex = 142,
                 Parent = btn,
             })
             UI.Corner(stateLayer, 8)
-            BindTheme(win, stateLayer, { BackgroundColor3 = "Primary" })
             AttachPressEffect(btn, stateLayer, 0.90, 0.82)
 
             local ic = UI.Create("ImageLabel", {
@@ -2148,10 +2232,10 @@ local function InitContextMenu(win)
                 Position = UDim2_new(0, 10, 0.5, 0),
                 Size = UDim2_fromOffset(15, 15),
                 BackgroundTransparency = 1,
+                ImageColor3 = curTheme.OnSurfaceVariant,
                 ZIndex = 143,
                 Parent = btn,
             })
-            BindTheme(win, ic, { ImageColor3 = "OnSurfaceVariant" })
             Icons.Apply(ic, act.Icon)
 
             local lbl = UI.Create("TextLabel", {
@@ -2160,13 +2244,13 @@ local function InitContextMenu(win)
                 BackgroundTransparency = 1,
                 Font = Enum.Font.GothamMedium,
                 Text = act.Label,
+                TextColor3 = curTheme.OnSurface,
                 TextSize = 12,
                 TextXAlignment = Enum.TextXAlignment.Left,
                 TextTruncate = Enum.TextTruncate.AtEnd,
                 ZIndex = 143,
                 Parent = btn,
             })
-            BindTheme(win, lbl, { TextColor3 = "OnSurface" })
 
             btn.MouseButton1Click:Connect(function()
                 hide()
@@ -3471,10 +3555,22 @@ local function RegisterElementHandle(container, opts, elemType, defaultVal)
         _syncMeta = nil,
         _customStyle = type(opts.Style) == "table" and opts.Style or nil,
         _applyCustomStyle = nil,
+        _customContextItems = type(opts.ContextMenu) == "table" and opts.ContextMenu or nil,
+        _contextEnabled = opts.ContextMenu ~= false,
         _quickBindKey = nil,
         _quickBindMode = "Toggle",
         _quickBindActive = false,
     }
+
+    function handle:SetContextMenu(itemsOrBool)
+        if type(itemsOrBool) == "boolean" then
+            self._contextEnabled = itemsOrBool
+        elseif type(itemsOrBool) == "table" then
+            self._contextEnabled = true
+            self._customContextItems = itemsOrBool
+        end
+        return self
+    end
 
     function handle:Customize(styleTbl)
         if type(styleTbl) == "table" then
@@ -4660,6 +4756,11 @@ function LazySunset:CreateWindow(opts)
     InitNotifications(win)
     InitDialogAndLightbox(win)
     InitContextMenu(win)
+    if type(opts.ContextMenu) == "table" then
+        win:SetContextMenuConfig(opts.ContextMenu)
+    elseif opts.ContextMenu == false then
+        win:SetContextMenuConfig({ Enabled = false })
+    end
     InitDropdownPortal(win)
     InitColorpickerPortal(win)
     InitCommandPalette(win)
