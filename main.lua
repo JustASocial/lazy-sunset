@@ -3839,6 +3839,7 @@ end
 local function EnqueueMount(container, handle, mountFn)
     container._orderCounter = (container._orderCounter or 0) + 1
     local order = container._orderCounter
+    handle._container = container
 
     local function executeMount()
         if handle._mounted or container._win._destroyed then
@@ -5192,6 +5193,9 @@ function LazySunset:CreateWindow(opts)
         end
         if self._activeTab then
             local prev = self._activeTab
+            if prev == self._favTabObj and self._restoreFavorites then
+                self:_restoreFavorites()
+            end
             prev._sideBtn.setActive(false)
             prev._rootPage.Visible = false
             if prev._scrollFrame then
@@ -5255,109 +5259,115 @@ function LazySunset:CreateWindow(opts)
         win._favTabObj = favTabObj
 
         local favRows = {}
+        local mountedFavElems = {}
+
+        function win:_restoreFavorites()
+            for i = #mountedFavElems, 1, -1 do
+                local elem = mountedFavElems[i]
+                local card = elem._root
+                if card and elem._favOrigParent and elem._favOrigParent.Parent ~= nil then
+                    card.Parent = elem._favOrigParent
+                    card.LayoutOrder = elem._favOrigOrder or card.LayoutOrder
+                    if elem._favOrigSize then
+                        card.Size = elem._favOrigSize
+                    end
+                end
+                elem._favOrigParent = nil
+                elem._favOrigOrder = nil
+                elem._favOrigSize = nil
+                mountedFavElems[i] = nil
+            end
+        end
+
         function win._refreshFavorites()
+            win:_restoreFavorites()
             for _, r in ipairs(favRows) do
                 r:Destroy()
             end
             table_clear(favRows)
             local count = 0
             for _, elem in ipairs(win._favorites) do
-                count = count + 1
-                local row = UI.Create("Frame", {
-                    Size = UDim2_new(1, 0, 0, 52),
-                    LayoutOrder = count,
-                    ZIndex = 8,
-                    Parent = favPage,
-                })
-                UI.Corner(row, win.CornerRadius)
-                local st = UI.Stroke(row, nil, 1, 0.3)
-                AttachSurfaceStyle(win, row, st, "SurfaceContainer", 0)
-                UI.Padding(row, 8, 12, 8, 12)
-
-                local tLbl = UI.Create("TextLabel", {
-                    Position = UDim2_fromOffset(0, 2),
-                    Size = UDim2_new(1, -150, 0, 18),
-                    BackgroundTransparency = 1,
-                    Font = win.FontSemibold,
-                    Text = elem.Title,
-                    TextSize = 13,
-                    TextXAlignment = Enum.TextXAlignment.Left,
-                    TextTruncate = Enum.TextTruncate.AtEnd,
-                    ZIndex = 9,
-                    Parent = row,
-                })
-                BindTheme(win, tLbl, { TextColor3 = "OnSurface" })
-
-                local valTxt = elem.Value ~= nil and tostring(elem.Value) or elem.Type
-                local sLblFav = UI.Create("TextLabel", {
-                    Position = UDim2_fromOffset(0, 20),
-                    Size = UDim2_new(1, -150, 0, 14),
-                    BackgroundTransparency = 1,
-                    Font = win.FontRegular,
-                    Text = (elem._tab and elem._tab.Title or "") .. "  •  " .. valTxt,
-                    TextSize = 11,
-                    TextXAlignment = Enum.TextXAlignment.Left,
-                    TextTruncate = Enum.TextTruncate.AtEnd,
-                    ZIndex = 9,
-                    Parent = row,
-                })
-                BindTheme(win, sLblFav, { TextColor3 = "OnSurfaceVariant" })
-
-                local actHolder = UI.Create("Frame", {
-                    AnchorPoint = Vector2_new(1, 0.5),
-                    Position = UDim2_new(1, 0, 0.5, 0),
-                    Size = UDim2_fromOffset(140, 30),
-                    BackgroundTransparency = 1,
-                    ZIndex = 9,
-                    Parent = row,
-                })
-                UI.List(actHolder, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
-
-                if elem.Type == "Toggle" or elem.Type == "Button" then
-                    local quickBtn = UI.Create("TextButton", {
-                        Size = UDim2_fromOffset(66, 28),
-                        AutoButtonColor = false,
-                        Font = win.FontSemibold,
-                        Text = elem.Type == "Toggle" and (elem.Value and "ON" or "OFF") or "Run",
-                        TextSize = 11,
-                        ZIndex = 10,
-                        Parent = actHolder,
-                    })
-                    UI.Corner(quickBtn, 8)
-                    BindTheme(win, quickBtn, {
-                        BackgroundColor3 = (elem.Type == "Toggle" and elem.Value) and "Primary" or "PrimaryContainer",
-                        TextColor3 = (elem.Type == "Toggle" and elem.Value) and "OnPrimary" or "OnPrimaryContainer",
-                    })
-                    quickBtn.MouseButton1Click:Connect(function()
-                        if elem.Type == "Toggle" then
-                            elem:Set(not elem.Value)
-                        elseif elem.Callback then
-                            task_spawn(elem.Callback)
-                        end
-                    end)
+                if elem._tab and elem._tab._mount then
+                    elem._tab:_mount()
                 end
+                if elem._container and elem._container._mount then
+                    elem._container:_mount()
+                end
+                local card = elem._root
+                if card then
+                    count = count + 1
+                    local slot = UI.Create("Frame", {
+                        Size = UDim2_new(1, 0, 0, 0),
+                        AutomaticSize = Enum.AutomaticSize.Y,
+                        BackgroundTransparency = 1,
+                        LayoutOrder = count,
+                        ZIndex = 8,
+                        Parent = favPage,
+                    })
+                    UI.List(slot, Enum.FillDirection.Vertical, 4)
 
-                local unpinBtn = UI.Create("TextButton", {
-                    Size = UDim2_fromOffset(28, 28),
-                    AutoButtonColor = false,
-                    Font = win.FontBold,
-                    Text = "★",
-                    TextSize = 13,
-                    ZIndex = 10,
-                    Parent = actHolder,
-                })
-                UI.Corner(unpinBtn, 8)
-                BindTheme(win, unpinBtn, { BackgroundColor3 = "SurfaceContainerHigh", TextColor3 = "Warning" })
-                unpinBtn.MouseButton1Click:Connect(function()
-                    win:_toggleFavorite(elem)
-                end)
+                    local metaBar = UI.Create("Frame", {
+                        Size = UDim2_new(1, 0, 0, 18),
+                        BackgroundTransparency = 1,
+                        LayoutOrder = 1,
+                        ZIndex = 9,
+                        Parent = slot,
+                    })
 
-                table_insert(favRows, row)
+                    local tabName = elem._tab and elem._tab.Title or T("Favorites")
+                    local tabTag = UI.Create("TextLabel", {
+                        Position = UDim2_fromOffset(4, 0),
+                        Size = UDim2_new(1, -36, 1, 0),
+                        BackgroundTransparency = 1,
+                        Font = win.FontMedium,
+                        Text = tabName .. "  •  " .. elem.Type,
+                        TextSize = 11,
+                        TextXAlignment = Enum.TextXAlignment.Left,
+                        TextTruncate = Enum.TextTruncate.AtEnd,
+                        ZIndex = 9,
+                        Parent = metaBar,
+                    })
+                    BindTheme(win, tabTag, { TextColor3 = "OnSurfaceVariant" })
+
+                    local unpinBtn = UI.Create("TextButton", {
+                        AnchorPoint = Vector2_new(1, 0.5),
+                        Position = UDim2_new(1, -2, 0.5, 0),
+                        Size = UDim2_fromOffset(22, 18),
+                        AutoButtonColor = false,
+                        BackgroundTransparency = 0.75,
+                        Font = win.FontBold,
+                        Text = "★",
+                        TextSize = 12,
+                        ZIndex = 10,
+                        Parent = metaBar,
+                    })
+                    UI.Corner(unpinBtn, 5)
+                    BindTheme(win, unpinBtn, { BackgroundColor3 = "SurfaceContainerHigh", TextColor3 = "Warning" })
+                    unpinBtn.MouseButton1Click:Connect(function()
+                        win:_toggleFavorite(elem)
+                    end)
+
+                    if elem._favOrigParent == nil then
+                        elem._favOrigParent = card.Parent
+                        elem._favOrigOrder = card.LayoutOrder
+                        elem._favOrigSize = card.Size
+                    end
+                    if card.Size.X.Scale < 0.99 then
+                        card.Size = UDim2_new(1, 0, card.Size.Y.Scale, card.Size.Y.Offset)
+                    end
+                    card.LayoutOrder = 2
+                    card.Parent = slot
+                    table_insert(mountedFavElems, elem)
+                    table_insert(favRows, slot)
+                end
             end
             emptyFavLbl.Visible = (count == 0)
         end
 
         function win:_toggleFavorite(elem)
+            if self._activeTab == self._favTabObj and self._restoreFavorites then
+                self:_restoreFavorites()
+            end
             elem.Favorited = not elem.Favorited
             if elem.Favorited then
                 table_insert(self._favorites, elem)
@@ -5371,7 +5381,7 @@ function LazySunset:CreateWindow(opts)
             if elem._syncMeta then
                 elem._syncMeta()
             end
-            if self._refreshFavorites then
+            if self._activeTab == self._favTabObj and self._refreshFavorites then
                 self._refreshFavorites()
             end
             if self.ConfigManager then
@@ -5692,30 +5702,38 @@ end
 -- [10] UI ELEMENTS (16 BASE + NEW ELEMENTS)
 --==============================================================================
 
--- 1. Button (Filled / Tonal / Outlined)
+-- 1. Button (WindUI Card + Filled / Tonal / Outlined)
 function ContainerMixin:CreateButton(opts)
     opts = type(opts) == "table" and opts or { Title = tostring(opts) }
     local handle = RegisterElementHandle(self, opts, "Button", nil)
     local variant = opts.Variant or "Tonal" -- Filled | Tonal | Outlined
+    local hasCustomBtnLabel = opts.ButtonText ~= nil or opts.ButtonIcon ~= nil
+    local rightReserve = hasCustomBtnLabel and 88 or 46
 
     EnqueueMount(self, handle, function(parent, order)
         local card = BuildElementCard(self, handle, nil)
         card.LayoutOrder = order
-        CreateTitleDescBlock(self._win, card, handle, 92)
+        CreateTitleDescBlock(self._win, card, handle, rightReserve)
 
         local btn = UI.Create("TextButton", {
             AnchorPoint = Vector2_new(1, 0.5),
             Position = UDim2_new(1, 0, 0.5, 0),
-            Size = UDim2_fromOffset(80, 32),
+            Size = hasCustomBtnLabel and UDim2_fromOffset(0, 28) or UDim2_fromOffset(32, 28),
+            AutomaticSize = hasCustomBtnLabel and Enum.AutomaticSize.X or Enum.AutomaticSize.None,
             AutoButtonColor = false,
             Font = self._win.FontSemibold,
-            Text = opts.ButtonIcon and "" or (opts.ButtonText or "Run"),
+            Text = hasCustomBtnLabel and (opts.ButtonIcon and "" or opts.ButtonText) or "",
             TextSize = 12,
             ZIndex = 13,
             Parent = card,
         })
-        UI.Corner(btn, 10)
-        if opts.ButtonIcon then
+        UI.Corner(btn, 8)
+        if hasCustomBtnLabel then
+            UI.Padding(btn, 0, 11, 0, 11)
+        end
+
+        local iconName = opts.ButtonIcon or (not hasCustomBtnLabel and "mouse-pointer-click" or nil)
+        if iconName then
             local bRow = UI.Create("Frame", {
                 Size = UDim2_fromScale(1, 1),
                 BackgroundTransparency = 1,
@@ -5729,37 +5747,46 @@ function ContainerMixin:CreateButton(opts)
                 ZIndex = 14,
                 Parent = bRow,
             })
-            Icons.Apply(bIc, opts.ButtonIcon)
-            local bLbl = UI.Create("TextLabel", {
-                Size = UDim2_fromOffset(0, 20),
-                AutomaticSize = Enum.AutomaticSize.X,
-                BackgroundTransparency = 1,
-                Font = self._win.FontSemibold,
-                Text = opts.ButtonText or "Run",
-                TextSize = 12,
-                ZIndex = 14,
-                Parent = bRow,
-            })
+            Icons.Apply(bIc, iconName)
+            if opts.ButtonText then
+                local bLbl = UI.Create("TextLabel", {
+                    Size = UDim2_fromOffset(0, 20),
+                    AutomaticSize = Enum.AutomaticSize.X,
+                    BackgroundTransparency = 1,
+                    Font = self._win.FontSemibold,
+                    Text = opts.ButtonText,
+                    TextSize = 12,
+                    ZIndex = 14,
+                    Parent = bRow,
+                })
+                if variant == "Filled" then
+                    BindTheme(self._win, bLbl, { TextColor3 = "OnPrimary" })
+                elseif variant == "Outlined" then
+                    BindTheme(self._win, bLbl, { TextColor3 = "Primary" })
+                else
+                    BindTheme(self._win, bLbl, { TextColor3 = "OnSurface" })
+                end
+            end
             if variant == "Filled" then
                 BindTheme(self._win, bIc, { ImageColor3 = "OnPrimary" })
-                BindTheme(self._win, bLbl, { TextColor3 = "OnPrimary" })
             elseif variant == "Outlined" then
                 BindTheme(self._win, bIc, { ImageColor3 = "Primary" })
-                BindTheme(self._win, bLbl, { TextColor3 = "Primary" })
             else
-                BindTheme(self._win, bIc, { ImageColor3 = "OnPrimaryContainer" })
-                BindTheme(self._win, bLbl, { TextColor3 = "OnPrimaryContainer" })
+                BindTheme(self._win, bIc, { ImageColor3 = "Primary" })
             end
         end
+
         if variant == "Filled" then
             BindTheme(self._win, btn, { BackgroundColor3 = "Primary", TextColor3 = "OnPrimary" })
         elseif variant == "Outlined" then
             btn.BackgroundTransparency = 1
-            local bs = UI.Stroke(btn, nil, 1, 0.15)
+            local bs = UI.Stroke(btn, nil, 1, 0.2)
             BindTheme(self._win, bs, { Color = "Outline" })
             BindTheme(self._win, btn, { TextColor3 = "Primary" })
         else
-            BindTheme(self._win, btn, { BackgroundColor3 = "PrimaryContainer", TextColor3 = "OnPrimaryContainer" })
+            local bs = UI.Stroke(btn, nil, 1, 0.45)
+            BindTheme(self._win, bs, { Color = "OutlineVariant" })
+            BindTheme(self._win, btn, { BackgroundColor3 = "SurfaceContainerHigh", TextColor3 = "OnSurface" })
         end
 
         local stateLayer = UI.Create("Frame", {
@@ -5768,7 +5795,7 @@ function ContainerMixin:CreateButton(opts)
             ZIndex = 14,
             Parent = btn,
         })
-        UI.Corner(stateLayer, 10)
+        UI.Corner(stateLayer, 8)
         BindTheme(self._win, stateLayer, { BackgroundColor3 = "OnSurface" })
         AttachPressEffect(btn, stateLayer, 0.92, 0.82)
 
@@ -5824,12 +5851,12 @@ function ContainerMixin:CreateToggle(opts)
             local box = UI.Create("Frame", {
                 AnchorPoint = Vector2_new(1, 0.5),
                 Position = UDim2_new(1, 0, 0.5, 0),
-                Size = UDim2_fromOffset(22, 22),
+                Size = UDim2_fromOffset(24, 24),
                 ZIndex = 13,
                 Parent = card,
             })
-            UI.Corner(box, 6)
-            local boxStroke = UI.Stroke(box, nil, 1.5, 0.1)
+            UI.Corner(box, 7)
+            local boxStroke = UI.Stroke(box, nil, 1, 0.35)
             local checkIc = UI.Create("ImageLabel", {
                 AnchorPoint = Vector2_new(0.5, 0.5),
                 Position = UDim2_fromScale(0.5, 0.5),
@@ -5848,7 +5875,8 @@ function ContainerMixin:CreateToggle(opts)
                     BackgroundColor3 = on and acc or t.SurfaceContainerHigh,
                 }, "chk_bg")
                 TweenManager.Play(boxStroke, Tweens.Fast, {
-                    Color = on and acc or t.Outline,
+                    Color = on and acc or t.OutlineVariant,
+                    Transparency = on and 0 or 0.35,
                 }, "chk_stroke")
                 checkIc.Visible = on
                 checkIc.ImageColor3 = onAcc
@@ -6142,16 +6170,22 @@ function ContainerMixin:CreateDropdown(opts)
         local dropBtn = UI.Create("TextButton", {
             AnchorPoint = Vector2_new(1, 0.5),
             Position = UDim2_new(1, 0, 0.5, 0),
-            Size = UDim2_fromOffset(175, 34),
+            Size = UDim2_fromOffset(175, 32),
             AutoButtonColor = false,
             Text = "",
             ZIndex = 13,
             Parent = card,
         })
-        UI.Corner(dropBtn, 10)
-        local dStroke = UI.Stroke(dropBtn, nil, 1, 0.3)
+        UI.Corner(dropBtn, 8)
+        local dStroke = UI.Stroke(dropBtn, nil, 1, 0.45)
         BindTheme(self._win, dropBtn, { BackgroundColor3 = "SurfaceContainerHigh" })
         BindTheme(self._win, dStroke, { Color = "OutlineVariant" })
+        dropBtn.MouseEnter:Connect(function()
+            TweenManager.Play(dStroke, Tweens.Instant, { Color = self._win.Theme.Primary, Transparency = 0.2 }, "drop_hover")
+        end)
+        dropBtn.MouseLeave:Connect(function()
+            TweenManager.Play(dStroke, Tweens.Instant, { Color = self._win.Theme.OutlineVariant, Transparency = 0.45 }, "drop_hover")
+        end)
 
         local selLbl = UI.Create("TextLabel", {
             Position = UDim2_fromOffset(12, 0),
@@ -6425,12 +6459,12 @@ function ContainerMixin:CreateInput(opts)
         CreateTitleDescBlock(self._win, stack, handle, 0)
 
         local boxWrap = UI.Create("Frame", {
-            Size = UDim2_new(1, 0, 0, multiLine and 84 or 36),
+            Size = UDim2_new(1, 0, 0, multiLine and 84 or 34),
             ZIndex = 12,
             Parent = stack,
         })
-        UI.Corner(boxWrap, 10)
-        local bStroke = UI.Stroke(boxWrap, nil, 1, 0.3)
+        UI.Corner(boxWrap, 8)
+        local bStroke = UI.Stroke(boxWrap, nil, 1, 0.42)
         BindTheme(self._win, boxWrap, { BackgroundColor3 = "SurfaceContainerHigh" })
         BindTheme(self._win, bStroke, { Color = "OutlineVariant" })
 
@@ -6777,25 +6811,25 @@ function ContainerMixin:CreateColorpicker(opts)
     EnqueueMount(self, handle, function(parent, order)
         local card = BuildElementCard(self, handle, nil)
         card.LayoutOrder = order
-        CreateTitleDescBlock(self._win, card, handle, 146)
+        CreateTitleDescBlock(self._win, card, handle, 132)
 
         local rightPill = UI.Create("TextButton", {
             AnchorPoint = Vector2_new(1, 0.5),
             Position = UDim2_new(1, 0, 0.5, 0),
-            Size = UDim2_fromOffset(136, 30),
+            Size = UDim2_fromOffset(122, 28),
             AutoButtonColor = false,
             Text = "",
             ZIndex = 13,
             Parent = card,
         })
-        UI.Corner(rightPill, 9)
-        local rpStroke = UI.Stroke(rightPill, nil, 1, 0.3)
+        UI.Corner(rightPill, 8)
+        local rpStroke = UI.Stroke(rightPill, nil, 1, 0.45)
         BindTheme(self._win, rightPill, { BackgroundColor3 = "SurfaceContainerHigh" })
         BindTheme(self._win, rpStroke, { Color = "OutlineVariant" })
 
         local hexPreviewLbl = UI.Create("TextLabel", {
-            Position = UDim2_fromOffset(10, 0),
-            Size = UDim2_new(1, -56, 1, 0),
+            Position = UDim2_fromOffset(9, 0),
+            Size = UDim2_new(1, -50, 1, 0),
             BackgroundTransparency = 1,
             Font = Enum.Font.Code,
             Text = Color3ToHex(handle.Value),
@@ -6809,13 +6843,13 @@ function ContainerMixin:CreateColorpicker(opts)
         local swatch = UI.Create("Frame", {
             AnchorPoint = Vector2_new(1, 0.5),
             Position = UDim2_new(1, -5, 0.5, 0),
-            Size = UDim2_fromOffset(40, 20),
+            Size = UDim2_fromOffset(36, 18),
             BackgroundColor3 = handle.Value,
             ZIndex = 14,
             Parent = rightPill,
         })
-        UI.Corner(swatch, 6)
-        local swStroke = UI.Stroke(swatch, nil, 1, 0.2)
+        UI.Corner(swatch, 5)
+        local swStroke = UI.Stroke(swatch, nil, 1, 0.25)
         BindTheme(self._win, swStroke, { Color = "Outline" })
 
         handle._syncUI = function(col)
@@ -7218,7 +7252,7 @@ function ContainerMixin:CreateSection(opts)
 
     EnqueueMount(self, handle, function(parent, order)
         local row = UI.Create("Frame", {
-            Size = UDim2_new(1, 0, 0, 26),
+            Size = UDim2_new(1, 0, 0, 28),
             BackgroundTransparency = 1,
             LayoutOrder = order,
             ZIndex = 10,
@@ -7246,9 +7280,9 @@ function ContainerMixin:CreateSection(opts)
             Size = UDim2_new(0, 0, 1, 0),
             AutomaticSize = Enum.AutomaticSize.X,
             BackgroundTransparency = 1,
-            Font = self._win.FontBold,
+            Font = self._win.FontSemibold,
             Text = string_upper(handle.Title),
-            TextSize = 11,
+            TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
             ZIndex = 11,
             Parent = row,
@@ -7259,6 +7293,7 @@ function ContainerMixin:CreateSection(opts)
             AnchorPoint = Vector2_new(1, 0.5),
             Position = UDim2_new(1, 0, 0.5, 0),
             Size = UDim2_new(1, -(xOff + lbl.TextBounds.X + 14), 0, 1),
+            BackgroundTransparency = 0.45,
             BorderSizePixel = 0,
             ZIndex = 10,
             Parent = row,
