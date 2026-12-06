@@ -816,17 +816,17 @@ LazySunset._themes["Lazy Sunset"] = {
     IsDark = true,
     Primary = HexToColor3("#FF7B54"),
     OnPrimary = HexToColor3("#2A0A00"),
-    PrimaryContainer = HexToColor3("#5C2414"),
+    PrimaryContainer = HexToColor3("#4D1E10"),
     OnPrimaryContainer = HexToColor3("#FFDAD0"),
     Secondary = HexToColor3("#FFB26B"),
-    Surface = HexToColor3("#141218"),
-    SurfaceContainerLow = HexToColor3("#1B1821"),
-    SurfaceContainer = HexToColor3("#221E29"),
-    SurfaceContainerHigh = HexToColor3("#2B2634"),
-    Outline = HexToColor3("#4A4256"),
-    OutlineVariant = HexToColor3("#342E3D"),
+    Surface = HexToColor3("#0D0B10"),
+    SurfaceContainerLow = HexToColor3("#131018"),
+    SurfaceContainer = HexToColor3("#191520"),
+    SurfaceContainerHigh = HexToColor3("#221D2B"),
+    Outline = HexToColor3("#3B3347"),
+    OutlineVariant = HexToColor3("#282231"),
     OnSurface = HexToColor3("#F3EDF7"),
-    OnSurfaceVariant = HexToColor3("#B7ADC4"),
+    OnSurfaceVariant = HexToColor3("#A99FB8"),
     Error = HexToColor3("#F26B6B"),
     Success = HexToColor3("#4ADE80"),
     Warning = HexToColor3("#FBBF24"),
@@ -836,17 +836,17 @@ LazySunset._themes["Obsidian Cobalt"] = {
     IsDark = true,
     Primary = HexToColor3("#4C8DF6"),
     OnPrimary = HexToColor3("#051937"),
-    PrimaryContainer = HexToColor3("#173463"),
+    PrimaryContainer = HexToColor3("#142C54"),
     OnPrimaryContainer = HexToColor3("#D7E6FF"),
     Secondary = HexToColor3("#7CB3FF"),
-    Surface = HexToColor3("#0F131A"),
-    SurfaceContainerLow = HexToColor3("#141A24"),
-    SurfaceContainer = HexToColor3("#1A212E"),
-    SurfaceContainerHigh = HexToColor3("#222B3B"),
-    Outline = HexToColor3("#3B475E"),
-    OutlineVariant = HexToColor3("#273042"),
+    Surface = HexToColor3("#090C12"),
+    SurfaceContainerLow = HexToColor3("#0E131C"),
+    SurfaceContainer = HexToColor3("#141A26"),
+    SurfaceContainerHigh = HexToColor3("#1B2333"),
+    Outline = HexToColor3("#303B50"),
+    OutlineVariant = HexToColor3("#202838"),
     OnSurface = HexToColor3("#EDF2FA"),
-    OnSurfaceVariant = HexToColor3("#9AA8BF"),
+    OnSurfaceVariant = HexToColor3("#8E9CB3"),
     Error = HexToColor3("#F87171"),
     Success = HexToColor3("#34D399"),
     Warning = HexToColor3("#FBBF24"),
@@ -856,17 +856,17 @@ LazySunset._themes["Emerald Mist"] = {
     IsDark = true,
     Primary = HexToColor3("#3DD68C"),
     OnPrimary = HexToColor3("#032817"),
-    PrimaryContainer = HexToColor3("#12472E"),
+    PrimaryContainer = HexToColor3("#0F3B26"),
     OnPrimaryContainer = HexToColor3("#C8FFE3"),
     Secondary = HexToColor3("#6EE7B7"),
-    Surface = HexToColor3("#0E1513"),
-    SurfaceContainerLow = HexToColor3("#131D1A"),
-    SurfaceContainer = HexToColor3("#192622"),
-    SurfaceContainerHigh = HexToColor3("#21322D"),
-    Outline = HexToColor3("#364D46"),
-    OutlineVariant = HexToColor3("#253732"),
+    Surface = HexToColor3("#090F0D"),
+    SurfaceContainerLow = HexToColor3("#0E1714"),
+    SurfaceContainer = HexToColor3("#14201C"),
+    SurfaceContainerHigh = HexToColor3("#1B2B26"),
+    Outline = HexToColor3("#2C403A"),
+    OutlineVariant = HexToColor3("#1D2C27"),
     OnSurface = HexToColor3("#EAF4F0"),
-    OnSurfaceVariant = HexToColor3("#97B0A7"),
+    OnSurfaceVariant = HexToColor3("#8BA49B"),
     Error = HexToColor3("#F87171"),
     Success = HexToColor3("#3DD68C"),
     Warning = HexToColor3("#FBBF24"),
@@ -876,17 +876,17 @@ LazySunset._themes["Amethyst Night"] = {
     IsDark = true,
     Primary = HexToColor3("#B69DF8"),
     OnPrimary = HexToColor3("#220D4E"),
-    PrimaryContainer = HexToColor3("#3D2573"),
+    PrimaryContainer = HexToColor3("#331F61"),
     OnPrimaryContainer = HexToColor3("#EAE1FF"),
     Secondary = HexToColor3("#D0BCFF"),
-    Surface = HexToColor3("#131118"),
-    SurfaceContainerLow = HexToColor3("#191621"),
-    SurfaceContainer = HexToColor3("#211D2B"),
-    SurfaceContainerHigh = HexToColor3("#2A2537"),
-    Outline = HexToColor3("#473F5B"),
-    OutlineVariant = HexToColor3("#312B40"),
+    Surface = HexToColor3("#0C0A11"),
+    SurfaceContainerLow = HexToColor3("#120F1A"),
+    SurfaceContainer = HexToColor3("#181423"),
+    SurfaceContainerHigh = HexToColor3("#211C2F"),
+    Outline = HexToColor3("#3A334D"),
+    OutlineVariant = HexToColor3("#272236"),
     OnSurface = HexToColor3("#F2EEFA"),
-    OnSurfaceVariant = HexToColor3("#B2A8C7"),
+    OnSurfaceVariant = HexToColor3("#A79CBD"),
     Error = HexToColor3("#F2798F"),
     Success = HexToColor3("#4ADE80"),
     Warning = HexToColor3("#FCD34D"),
@@ -935,10 +935,10 @@ function LazySunset:GenerateThemeFromSeed(seedColor, isDark)
             PrimaryContainer = primaryContainer,
             OnPrimaryContainer = onPrimaryContainer,
             Secondary = HSLToRGB((h + 0.06) % 1, math_clamp(s * 0.85, 0.45, 0.88), 0.72),
-            Surface = HSLToRGB(h, ns, 0.075),
-            SurfaceContainerLow = HSLToRGB(h, ns, 0.105),
-            SurfaceContainer = HSLToRGB(h, ns, 0.135),
-            SurfaceContainerHigh = HSLToRGB(h, ns, 0.175),
+            Surface = HSLToRGB(h, ns, 0.052),
+            SurfaceContainerLow = HSLToRGB(h, ns, 0.078),
+            SurfaceContainer = HSLToRGB(h, ns, 0.105),
+            SurfaceContainerHigh = HSLToRGB(h, ns, 0.145),
             Outline = HSLToRGB(h, ns * 1.15, 0.30),
             OutlineVariant = HSLToRGB(h, ns * 1.1, 0.21),
             OnSurface = HSLToRGB(h, 0.12, 0.94),
@@ -5015,7 +5015,19 @@ function LazySunset:CreateWindow(opts)
             Parent = btn,
         })
         UI.Corner(pillBg, 10)
-        BindTheme(win, pillBg, { BackgroundColor3 = "SurfaceContainerHigh" })
+        BindTheme(win, pillBg, { BackgroundColor3 = "PrimaryContainer" })
+
+        local isTabActive = false
+        btn.MouseEnter:Connect(function()
+            if not isTabActive then
+                TweenManager.Play(pillBg, Tweens.Instant, { BackgroundTransparency = 0.85 }, "tab_bg")
+            end
+        end)
+        btn.MouseLeave:Connect(function()
+            if not isTabActive then
+                TweenManager.Play(pillBg, Tweens.Instant, { BackgroundTransparency = 1 }, "tab_bg")
+            end
+        end)
 
         -- Glowing vertical bar on the left edge (matching screenshot aesthetic + MD3)
         local activeBar = UI.Create("Frame", {
@@ -5063,10 +5075,11 @@ function LazySunset:CreateWindow(opts)
             ic = ic,
             lbl = lbl,
             setActive = function(active)
+                isTabActive = active
                 if active then
                     activeBar.Visible = true
-                    TweenManager.Play(pillBg, Tweens.Fast, { BackgroundTransparency = win.Mode == "Glass" and 0.45 or 0 }, "tab_bg")
-                    TweenManager.Play(activeBar, Tweens.Standard, { Size = UDim2_fromOffset(3, 18) }, "tab_bar")
+                    TweenManager.Play(pillBg, Tweens.Fast, { BackgroundTransparency = win.Mode == "Glass" and 0.62 or 0.42 }, "tab_bg")
+                    TweenManager.Play(activeBar, Tweens.Standard, { Size = UDim2_fromOffset(3, 20) }, "tab_bar")
                     TweenManager.Play(ic, Tweens.Fast, { ImageColor3 = win.Theme.Primary }, "tab_ic")
                     TweenManager.Play(lbl, Tweens.Fast, { TextColor3 = win.Theme.OnSurface }, "tab_lbl")
                 else
@@ -5756,25 +5769,25 @@ function ContainerMixin:CreateToggle(opts)
             end)
             handle._syncUI = sync
         else
-            -- MD3 Switch (48x28 track, animated 16->22px thumb, zero theme-slot conflict)
+            -- Sleek WindUI + MD3 Switch (44x24 track, crisp 16->18px thumb)
             local track = UI.Create("Frame", {
                 AnchorPoint = Vector2_new(1, 0.5),
                 Position = UDim2_new(1, 0, 0.5, 0),
-                Size = UDim2_fromOffset(48, 28),
+                Size = UDim2_fromOffset(44, 24),
                 ZIndex = 13,
                 Parent = card,
             })
-            UI.Corner(track, 14)
-            local trackStroke = UI.Stroke(track, nil, 1.2, 0.15)
+            UI.Corner(track, 12)
+            local trackStroke = UI.Stroke(track, nil, 1, 0.25)
 
             local thumb = UI.Create("Frame", {
                 AnchorPoint = Vector2_new(0.5, 0.5),
-                Position = UDim2_new(0, 14, 0.5, 0),
-                Size = UDim2_fromOffset(18, 18),
+                Position = UDim2_new(0, 12, 0.5, 0),
+                Size = UDim2_fromOffset(16, 16),
                 ZIndex = 14,
                 Parent = track,
             })
-            UI.Corner(thumb, 11)
+            UI.Corner(thumb, 9)
 
             local function sync(val)
                 local on = val == true
@@ -5785,10 +5798,11 @@ function ContainerMixin:CreateToggle(opts)
                 }, "sw_track")
                 TweenManager.Play(trackStroke, Tweens.Fast, {
                     Color = on and acc or t.Outline,
+                    Transparency = on and 0 or 0.35,
                 }, "sw_stroke")
                 TweenManager.Play(thumb, Tweens.Expressive, {
-                    Position = on and UDim2_new(0, 34, 0.5, 0) or UDim2_new(0, 14, 0.5, 0),
-                    Size = on and UDim2_fromOffset(22, 22) or UDim2_fromOffset(16, 16),
+                    Position = on and UDim2_new(0, 32, 0.5, 0) or UDim2_new(0, 12, 0.5, 0),
+                    Size = on and UDim2_fromOffset(18, 18) or UDim2_fromOffset(15, 15),
                 }, "sw_thumb_geom")
                 TweenManager.Play(thumb, Tweens.Fast, {
                     BackgroundColor3 = on and onAcc or t.OnSurfaceVariant,
@@ -6437,9 +6451,19 @@ function ContainerMixin:CreateKeybind(opts)
     local win = self._win
     win._registeredKeybinds = win._registeredKeybinds or {}
 
+    local SHORT_KEY_NAMES = {
+        LeftControl = "LCtrl", RightControl = "RCtrl",
+        LeftShift = "LShift", RightShift = "RShift",
+        LeftAlt = "LAlt", RightAlt = "RAlt",
+        Backspace = "Back", Escape = "Esc", Return = "Enter",
+    }
     local function keyName(kc)
-        if typeof(kc) == "EnumItem" then return kc.Name end
-        if type(kc) == "string" then return kc end
+        if typeof(kc) == "EnumItem" then
+            return SHORT_KEY_NAMES[kc.Name] or kc.Name
+        end
+        if type(kc) == "string" then
+            return SHORT_KEY_NAMES[kc] or kc
+        end
         return "None"
     end
 
@@ -6522,19 +6546,19 @@ function ContainerMixin:CreateKeybind(opts)
             AutomaticSize = Enum.AutomaticSize.X,
             AutoButtonColor = false,
             Font = win.FontBold,
-            Text = "[ " .. keyName(handle.Value) .. " ]",
+            Text = keyName(handle.Value),
             TextSize = 11,
             ZIndex = 13,
             Parent = rightBox,
         })
-        UI.Corner(keyBtn, 8)
-        UI.Padding(keyBtn, 0, 10, 0, 10)
-        local keyStroke = UI.Stroke(keyBtn, nil, 1.2, 0.25)
-        BindTheme(win, keyBtn, { BackgroundColor3 = "PrimaryContainer", TextColor3 = "OnPrimaryContainer" })
-        BindTheme(win, keyStroke, { Color = "Primary" })
+        UI.Corner(keyBtn, 7)
+        UI.Padding(keyBtn, 0, 11, 0, 11)
+        local keyStroke = UI.Stroke(keyBtn, nil, 1, 0.25)
+        BindTheme(win, keyBtn, { BackgroundColor3 = "SurfaceContainerHigh", TextColor3 = "OnSurface" })
+        BindTheme(win, keyStroke, { Color = "Outline" })
 
         handle._syncUI = function(val)
-            keyBtn.Text = "[ " .. keyName(val) .. " ]"
+            keyBtn.Text = keyName(val)
         end
 
         modeBtn.MouseButton1Click:Connect(function()
@@ -6551,16 +6575,18 @@ function ContainerMixin:CreateKeybind(opts)
         keyBtn.MouseButton1Click:Connect(function()
             if handle.Locked or handle._listening then return end
             handle._listening = true
-            keyBtn.Text = T("WaitingKey")
+            keyBtn.Text = "..."
             TweenManager.Play(keyBtn, Tweens.Fast, { BackgroundColor3 = win.Theme.Primary, TextColor3 = win.Theme.OnPrimary }, "kb_listen")
+            TweenManager.Play(keyStroke, Tweens.Fast, { Color = win.Theme.Primary }, "kb_listen_st")
             local conn
             conn = UserInputService.InputBegan:Connect(function(inp)
                 if inp.UserInputType == Enum.UserInputType.Keyboard then
                     conn:Disconnect()
                     handle._listening = false
-                    TweenManager.Play(keyBtn, Tweens.Fast, { BackgroundColor3 = win.Theme.PrimaryContainer, TextColor3 = win.Theme.OnPrimaryContainer }, "kb_listen")
+                    TweenManager.Play(keyBtn, Tweens.Fast, { BackgroundColor3 = win.Theme.SurfaceContainerHigh, TextColor3 = win.Theme.OnSurface }, "kb_listen")
+                    TweenManager.Play(keyStroke, Tweens.Fast, { Color = win.Theme.Outline }, "kb_listen_st")
                     if inp.KeyCode == Enum.KeyCode.Escape or inp.KeyCode == Enum.KeyCode.Backspace then
-                        keyBtn.Text = "[ " .. keyName(handle.Value) .. " ]"
+                        keyBtn.Text = keyName(handle.Value)
                         return
                     end
                     local conflictTitle = hasConflict(inp.KeyCode)
@@ -6571,7 +6597,7 @@ function ContainerMixin:CreateKeybind(opts)
                             Type = "Warning",
                             Duration = 3,
                         })
-                        keyBtn.Text = "[ " .. keyName(handle.Value) .. " ]"
+                        keyBtn.Text = keyName(handle.Value)
                         return
                     end
                     handle:Set(inp.KeyCode)
