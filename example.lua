@@ -404,6 +404,76 @@ AdvAccordion:CreateInput({
     Flag = "HubNotes",
 })
 
+MediaTab:CreateSection({ Title = "Extended UI Components", Icon = "layers" })
+
+MediaTab:CreateDatepicker({
+    Title = "Schedule Date",
+    Desc = "Calendar portal with month switcher and Today shortcut.",
+    Flag = "ScheduleDate",
+})
+
+MediaTab:CreateLink({
+    Title = "GitHub Repository",
+    Url = "https://github.com/JustASocial/lazy-sunset",
+})
+
+MediaTab:CreateRating({
+    Title = "Rate Lazy Sunset UI",
+    Desc = "Interactive star rating with hover preview.",
+    Max = 5,
+    Value = 5,
+    Flag = "UIRating",
+})
+
+MediaTab:CreateQuote({
+    Title = "Quote",
+    Quote = "Simplicity is about subtracting the obvious and adding the meaningful.",
+    Author = "John Maeda",
+})
+
+MediaTab:CreateTooltip({
+    Title = "Hover Tooltip Demo",
+    Desc = "Move cursor over this card to preview floating tooltip.",
+    Tooltip = "Floating tooltip with icon and viewport clamping!",
+})
+
+MediaTab:CreateToast({
+    Title = "Trigger Toast Notification",
+    Desc = "Click the bell icon to test toast notifications.",
+    Content = "Toast notification triggered successfully!",
+    ToastType = "Success",
+})
+
+MediaTab:CreateVideoPlayer({
+    Title = "MP4 Video Player",
+    Desc = "VideoFrame player with Play/Pause, Seek, Mute and Loop.",
+    Height = 140,
+})
+
+MediaTab:CreateTreeView({
+    Title = "Explorer TreeView",
+    Desc = "Expandable hierarchy with folder and file icons.",
+    Height = 135,
+})
+
+MediaTab:CreateTable({
+    Title = "Spreadsheet Table",
+    Desc = "Google Sheets style table: click headers to sort, click cells to edit.",
+    Columns = { "Feature", "Status", "FPS" },
+    Rows = {
+        { "ChipGroup", "Smooth", "60" },
+        { "LiveGraph", "Line", "60" },
+        { "Lightbox", "Zoom+Pen", "60" },
+    },
+    Height = 130,
+})
+
+MediaTab:CreateSpinner({
+    Title = "Background Sync Spinner",
+    Desc = "Smooth gradient loading ring.",
+    Active = true,
+})
+
 --==============================================================================
 -- TAB 3: TELEMETRY & LOGS
 --==============================================================================
