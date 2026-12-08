@@ -10810,54 +10810,64 @@ AttachHoverTooltip = function(win, target, getText)
         local txt = type(getText) == "function" and getText() or tostring(getText or "")
         if txt == "" or win._destroyed then return end
         hideTip()
-        showThread = task_delay(0.32, function()
+        showThread = task_delay(0.22, function()
             showThread = nil
-            if win._destroyed or not target.Parent then return end
-            local portal = win._dropdownPortal or win.ScreenGui
+            if win._destroyed or not target.Parent or not win.ScreenGui then return end
             local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2_new(1280, 720)
             local mPos = UserInputService:GetMouseLocation()
             local tip = UI.Create("Frame", {
-                Position = UDim2_fromOffset(math_clamp(mPos.X + 12, 8, vp.X - 240), math_clamp(mPos.Y + 14, 8, vp.Y - 56)),
-                Size = UDim2_fromOffset(0, 28),
+                Position = UDim2_fromOffset(math_clamp(mPos.X + 14, 10, vp.X - 280), math_clamp(mPos.Y - 42, 10, vp.Y - 64)),
+                Size = UDim2_fromOffset(0, 34),
                 AutomaticSize = Enum.AutomaticSize.X,
-                ZIndex = 190,
-                Parent = portal,
+                ZIndex = 195,
+                Parent = win.ScreenGui,
             })
-            UI.Corner(tip, 8)
-            UI.Padding(tip, 5, 10, 5, 8)
-            local st = UI.Stroke(tip, nil, 1, 0.35)
+            UI.Corner(tip, 10)
+            UI.Padding(tip, 6, 12, 6, 8)
+            local st = UI.Stroke(tip, nil, 1, 0.25)
             BindTheme(win, tip, { BackgroundColor3 = "SurfaceContainerHigh" })
-            BindTheme(win, st, { Color = "OutlineVariant" })
+            BindTheme(win, st, { Color = "Primary" })
 
             local row = UI.Create("Frame", {
-                Size = UDim2_fromOffset(0, 18),
+                Size = UDim2_fromOffset(0, 22),
                 AutomaticSize = Enum.AutomaticSize.X,
                 BackgroundTransparency = 1,
-                ZIndex = 191,
+                ZIndex = 196,
                 Parent = tip,
             })
-            UI.List(row, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-            local ic = UI.Create("ImageLabel", {
-                Size = UDim2_fromOffset(13, 13),
-                BackgroundTransparency = 1,
-                ZIndex = 192,
+            UI.List(row, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+
+            local icWrap = UI.Create("Frame", {
+                Size = UDim2_fromOffset(20, 20),
+                ZIndex = 196,
                 Parent = row,
+            })
+            UI.Corner(icWrap, 99)
+            BindTheme(win, icWrap, { BackgroundColor3 = "PrimaryContainer" })
+            local ic = UI.Create("ImageLabel", {
+                AnchorPoint = Vector2_new(0.5, 0.5),
+                Position = UDim2_fromScale(0.5, 0.5),
+                Size = UDim2_fromOffset(12, 12),
+                BackgroundTransparency = 1,
+                ZIndex = 197,
+                Parent = icWrap,
             })
             BindTheme(win, ic, { ImageColor3 = "Primary" })
             Icons.Apply(ic, "info")
+
             local lbl = UI.Create("TextLabel", {
-                Size = UDim2_fromOffset(0, 18),
+                Size = UDim2_fromOffset(0, 20),
                 AutomaticSize = Enum.AutomaticSize.X,
                 BackgroundTransparency = 1,
                 Font = win.FontMedium,
                 Text = txt,
                 TextSize = 11,
-                ZIndex = 192,
+                ZIndex = 197,
                 Parent = row,
             })
             BindTheme(win, lbl, { TextColor3 = "OnSurface" })
 
-            local tScale = UI.Create("UIScale", { Scale = 0.92, Parent = tip })
+            local tScale = UI.Create("UIScale", { Scale = 0.9, Parent = tip })
             TweenManager.Play(tScale, Tweens.Expressive, { Scale = 1 }, "tip_in")
             tipFrame = tip
         end)
@@ -11203,7 +11213,7 @@ function ContainerMixin:CreateLink(opts)
     return handle
 end
 
--- 31. Rating (Interactive Star Rating with Hover Preview & Bounce Animation)
+-- 31. Rating (Interactive Star Rating with Pill Tiles, Hover Preview & Bounce Animation)
 function ContainerMixin:CreateRating(opts)
     opts = opts or {}
     local maxStars = math_clamp(opts.Max or 5, 3, 10)
@@ -11214,12 +11224,12 @@ function ContainerMixin:CreateRating(opts)
     EnqueueMount(self, handle, function(parent, order)
         local card = BuildElementCard(self, handle, nil)
         card.LayoutOrder = order
-        CreateTitleDescBlock(win, card, handle, maxStars * 24 + 48)
+        CreateTitleDescBlock(win, card, handle, maxStars * 30 + 48)
 
         local rightBox = UI.Create("Frame", {
             AnchorPoint = Vector2_new(1, 0.5),
             Position = UDim2_new(1, 0, 0.5, 0),
-            Size = UDim2_fromOffset(maxStars * 24 + 40, 28),
+            Size = UDim2_fromOffset(maxStars * 30 + 42, 30),
             BackgroundTransparency = 1,
             ZIndex = 13,
             Parent = card,
@@ -11230,7 +11240,7 @@ function ContainerMixin:CreateRating(opts)
         local hoverIdx = nil
 
         local valLbl = UI.Create("TextLabel", {
-            Size = UDim2_fromOffset(34, 24),
+            Size = UDim2_fromOffset(36, 24),
             BackgroundTransparency = 1,
             Font = Enum.Font.Code,
             Text = tostring(handle.Value) .. "/" .. tostring(maxStars),
@@ -11247,8 +11257,16 @@ function ContainerMixin:CreateRating(opts)
             valLbl.Text = tostring(val or 0) .. "/" .. tostring(maxStars)
             for idx, entry in ipairs(starBtns) do
                 local lit = idx <= activeCount
+                TweenManager.Play(entry.btn, Tweens.Instant, {
+                    BackgroundColor3 = lit and win.Theme.PrimaryContainer or win.Theme.SurfaceContainerHigh,
+                    BackgroundTransparency = lit and 0 or 0.45,
+                }, "rat_bg_" .. idx)
+                TweenManager.Play(entry.stroke, Tweens.Instant, {
+                    Color = lit and win.Theme.Warning or win.Theme.OutlineVariant,
+                    Transparency = lit and 0.25 or 0.55,
+                }, "rat_st_" .. idx)
                 TweenManager.Play(entry.ic, Tweens.Instant, {
-                    ImageColor3 = lit and win.Theme.Warning or win.Theme.Outline,
+                    ImageColor3 = lit and win.Theme.Warning or win.Theme.OnSurfaceVariant,
                     ImageTransparency = lit and 0 or 0.35,
                 }, "rat_col_" .. idx)
             end
@@ -11257,19 +11275,20 @@ function ContainerMixin:CreateRating(opts)
 
         for i = 1, maxStars do
             local sb = UI.Create("TextButton", {
-                Size = UDim2_fromOffset(22, 22),
+                Size = UDim2_fromOffset(26, 26),
                 AutoButtonColor = false,
-                BackgroundTransparency = 1,
                 Text = "",
                 LayoutOrder = i,
                 ZIndex = 14,
                 Parent = rightBox,
             })
+            UI.Corner(sb, 7)
+            local sStroke = UI.Stroke(sb, nil, 1, 0.55)
             local sScale = UI.Create("UIScale", { Scale = 1, Parent = sb })
             local sic = UI.Create("ImageLabel", {
                 AnchorPoint = Vector2_new(0.5, 0.5),
                 Position = UDim2_fromScale(0.5, 0.5),
-                Size = UDim2_fromOffset(17, 17),
+                Size = UDim2_fromOffset(14, 14),
                 BackgroundTransparency = 1,
                 ZIndex = 15,
                 Parent = sb,
@@ -11277,7 +11296,7 @@ function ContainerMixin:CreateRating(opts)
             Icons.Apply(sic, "star")
             sb.MouseEnter:Connect(function()
                 hoverIdx = i
-                TweenManager.Play(sScale, Tweens.Expressive, { Scale = 1.2 }, "rat_sc_" .. i)
+                TweenManager.Play(sScale, Tweens.Expressive, { Scale = 1.12 }, "rat_sc_" .. i)
                 syncStars(handle.Value)
             end)
             sb.MouseLeave:Connect(function()
@@ -11289,7 +11308,7 @@ function ContainerMixin:CreateRating(opts)
                 if handle.Locked then return end
                 handle:Set(i)
             end)
-            starBtns[i] = { btn = sb, ic = sic, scale = sScale }
+            starBtns[i] = { btn = sb, stroke = sStroke, ic = sic, scale = sScale }
         end
         syncStars(handle.Value)
     end)
@@ -11404,35 +11423,61 @@ function ContainerMixin:CreateTooltip(opts)
     opts.Icon = opts.Icon or "info"
     local tipText = opts.Tooltip or opts.Content or opts.Desc or "Hover tooltip preview"
     local handle = RegisterElementHandle(self, opts, "Tooltip", tipText)
+    handle.Tooltip = tipText
     local win = self._win
 
     EnqueueMount(self, handle, function(parent, order)
         local card = BuildElementCard(self, handle, nil)
         card.LayoutOrder = order
-        CreateTitleDescBlock(win, card, handle, 36)
+        CreateTitleDescBlock(win, card, handle, 92)
 
         local badge = UI.Create("Frame", {
             AnchorPoint = Vector2_new(1, 0.5),
             Position = UDim2_new(1, 0, 0.5, 0),
-            Size = UDim2_fromOffset(26, 26),
+            Size = UDim2_fromOffset(0, 26),
+            AutomaticSize = Enum.AutomaticSize.X,
             ZIndex = 13,
             Parent = card,
         })
-        UI.Corner(badge, 8)
-        BindTheme(win, badge, { BackgroundColor3 = "PrimaryContainer" })
-        local ic = UI.Create("ImageLabel", {
-            AnchorPoint = Vector2_new(0.5, 0.5),
-            Position = UDim2_fromScale(0.5, 0.5),
-            Size = UDim2_fromOffset(14, 14),
+        UI.Corner(badge, 99)
+        UI.Padding(badge, 0, 10, 0, 8)
+        local bStroke = UI.Stroke(badge, nil, 1, 0.45)
+        BindTheme(win, badge, { BackgroundColor3 = "SurfaceContainerHigh" })
+        BindTheme(win, bStroke, { Color = "OutlineVariant" })
+
+        local row = UI.Create("Frame", {
+            Size = UDim2_fromOffset(0, 26),
+            AutomaticSize = Enum.AutomaticSize.X,
             BackgroundTransparency = 1,
             ZIndex = 14,
             Parent = badge,
         })
+        UI.List(row, Enum.FillDirection.Horizontal, 5, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+        local ic = UI.Create("ImageLabel", {
+            Size = UDim2_fromOffset(13, 13),
+            BackgroundTransparency = 1,
+            ZIndex = 14,
+            Parent = row,
+        })
         BindTheme(win, ic, { ImageColor3 = "Primary" })
         Icons.Apply(ic, "info")
+        local bLbl = UI.Create("TextLabel", {
+            Size = UDim2_fromOffset(0, 26),
+            AutomaticSize = Enum.AutomaticSize.X,
+            BackgroundTransparency = 1,
+            Font = win.FontSemibold,
+            Text = "Hover",
+            TextSize = 11,
+            ZIndex = 14,
+            Parent = row,
+        })
+        BindTheme(win, bLbl, { TextColor3 = "OnSurface" })
 
-        AttachHoverTooltip(win, card, function()
-            return tostring(handle.Value or "")
+        card.MouseEnter:Connect(function()
+            TweenManager.Play(bStroke, Tweens.Instant, { Color = win.Theme.Primary, Transparency = 0.15 }, "tp_bdg")
+        end)
+        card.MouseLeave:Connect(function()
+            TweenManager.Play(bStroke, Tweens.Instant, { Color = win.Theme.OutlineVariant, Transparency = 0.45 }, "tp_bdg")
         end)
     end)
 
