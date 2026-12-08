@@ -9473,7 +9473,7 @@ function ContainerMixin:CreateMusicPlayer(opts)
         })
         UI.Corner(coverRing, 99)
         local coverStroke = UI.Stroke(coverRing, nil, 1.5, 0.25)
-        BindTheme(win, coverRing, { BackgroundColor3 = "SurfaceContainerHighest" })
+        BindTheme(win, coverRing, { BackgroundColor3 = "SurfaceContainerHigh" })
         BindTheme(win, coverStroke, { Color = "Primary" })
 
         local coverImg = UI.Create("ImageLabel", {
@@ -9496,10 +9496,11 @@ function ContainerMixin:CreateMusicPlayer(opts)
             local angleRad = math.rad(angleDeg - 90)
             local px = 62 + math.cos(angleRad) * radius
             local py = 62 + math.sin(angleRad) * radius
+            local restWave = 5 + math_floor((0.5 + 0.5 * math.sin(i * 0.65)) * 11)
             local bar = UI.Create("Frame", {
                 AnchorPoint = Vector2_new(0.5, 1),
                 Position = UDim2_fromOffset(px, py),
-                Size = UDim2_fromOffset(3, 5),
+                Size = UDim2_fromOffset(3, restWave),
                 Rotation = angleDeg,
                 BorderSizePixel = 0,
                 ZIndex = 13,
@@ -9685,35 +9686,29 @@ function ContainerMixin:CreateMusicPlayer(opts)
         })
         UI.List(ctrlRow, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
 
-        local function makeIconBtn(sz, iconName, isPrimary)
+        local function makeGlyphBtn(sz, glyph, isPrimary)
             local b = UI.Create("TextButton", {
                 Size = UDim2_fromOffset(sz, sz),
                 AutoButtonColor = false,
                 BackgroundTransparency = isPrimary and 0 or 1,
-                Text = "",
+                Font = win.FontBold,
+                Text = glyph,
+                TextSize = isPrimary and 16 or 15,
                 ZIndex = 14,
                 Parent = ctrlRow,
             })
             UI.Corner(b, 99)
             if isPrimary then
-                BindTheme(win, b, { BackgroundColor3 = "Primary" })
+                BindTheme(win, b, { BackgroundColor3 = "Primary", TextColor3 = "OnPrimary" })
+            else
+                BindTheme(win, b, { TextColor3 = "OnSurface" })
             end
-            local ic = UI.Create("ImageLabel", {
-                AnchorPoint = Vector2_new(0.5, 0.5),
-                Position = UDim2_fromScale(0.5, 0.5),
-                Size = UDim2_fromOffset(isPrimary and 18 or 16, isPrimary and 18 or 16),
-                BackgroundTransparency = 1,
-                ZIndex = 15,
-                Parent = b,
-            })
-            BindTheme(win, ic, { ImageColor3 = isPrimary and "OnPrimary" or "OnSurface" })
-            Icons.Apply(ic, iconName)
-            return b, ic
+            return b
         end
 
-        local prevBtn = makeIconBtn(28, "skip-back", false)
-        local playBtn, playIc = makeIconBtn(36, handle.Playing and "pause" or "play", true)
-        local nextBtn = makeIconBtn(28, "skip-forward", false)
+        local prevBtn = makeGlyphBtn(28, "⏮", false)
+        local playBtn = makeGlyphBtn(36, handle.Playing and "⏸" or "▶", true)
+        local nextBtn = makeGlyphBtn(28, "⏭", false)
 
         -- Scrubber Bar (Thin track + vertical pill thumb + timecodes)
         local scrubHit = UI.Create("TextButton", {
@@ -9733,7 +9728,7 @@ function ContainerMixin:CreateMusicPlayer(opts)
             Parent = scrubHit,
         })
         UI.Corner(scrubTrack, 3)
-        BindTheme(win, scrubTrack, { BackgroundColor3 = "SurfaceContainerHighest" })
+        BindTheme(win, scrubTrack, { BackgroundColor3 = "SurfaceContainerHigh" })
 
         local scrubFill = UI.Create("Frame", {
             Size = UDim2_fromScale(0, 1),
@@ -9795,22 +9790,14 @@ function ContainerMixin:CreateMusicPlayer(opts)
         local listBtn = UI.Create("TextButton", {
             Size = UDim2_fromOffset(26, 22),
             AutoButtonColor = false,
-            Text = "",
+            Font = win.FontBold,
+            Text = "☰",
+            TextSize = 12,
             ZIndex = 14,
             Parent = bottomRow,
         })
         UI.Corner(listBtn, 7)
-        BindTheme(win, listBtn, { BackgroundColor3 = "SurfaceContainerHigh" })
-        local listIc = UI.Create("ImageLabel", {
-            AnchorPoint = Vector2_new(0.5, 0.5),
-            Position = UDim2_fromScale(0.5, 0.5),
-            Size = UDim2_fromOffset(13, 13),
-            BackgroundTransparency = 1,
-            ZIndex = 15,
-            Parent = listBtn,
-        })
-        BindTheme(win, listIc, { ImageColor3 = "OnSurfaceVariant" })
-        Icons.Apply(listIc, "list")
+        BindTheme(win, listBtn, { BackgroundColor3 = "SurfaceContainerHigh", TextColor3 = "OnSurfaceVariant" })
 
         local sourcePill = UI.Create("TextButton", {
             Size = UDim2_fromOffset(0, 22),
@@ -9824,53 +9811,29 @@ function ContainerMixin:CreateMusicPlayer(opts)
         UI.Padding(sourcePill, 0, 10, 0, 10)
         BindTheme(win, sourcePill, { BackgroundColor3 = "PrimaryContainer" })
 
-        local spRow = UI.Create("Frame", {
-            Size = UDim2_fromScale(0, 1),
-            AutomaticSize = Enum.AutomaticSize.X,
-            BackgroundTransparency = 1,
-            ZIndex = 15,
-            Parent = sourcePill,
-        })
-        UI.List(spRow, Enum.FillDirection.Horizontal, 5, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
-        local spIc = UI.Create("ImageLabel", {
-            Size = UDim2_fromOffset(12, 12),
-            BackgroundTransparency = 1,
-            ZIndex = 15,
-            Parent = spRow,
-        })
-        BindTheme(win, spIc, { ImageColor3 = "Primary" })
-        Icons.Apply(spIc, "music")
         local spLbl = UI.Create("TextLabel", {
-            Size = UDim2_fromOffset(0, 18),
+            Size = UDim2_fromOffset(0, 22),
             AutomaticSize = Enum.AutomaticSize.X,
             BackgroundTransparency = 1,
             Font = win.FontSemibold,
-            Text = (opts.SourceLabel or "MP3 Player") .. "  •  " .. tostring(math_floor(handle.Volume * 100)) .. "%",
+            Text = "♫  " .. (opts.SourceLabel or "MP3 Player") .. "  •  " .. tostring(math_floor(handle.Volume * 100)) .. "%",
             TextSize = 11,
             ZIndex = 15,
-            Parent = spRow,
+            Parent = sourcePill,
         })
         BindTheme(win, spLbl, { TextColor3 = "OnPrimaryContainer" })
 
         local loopBtn = UI.Create("TextButton", {
             Size = UDim2_fromOffset(26, 22),
             AutoButtonColor = false,
-            Text = "",
+            Font = win.FontBold,
+            Text = "↻",
+            TextSize = 13,
             ZIndex = 14,
             Parent = bottomRow,
         })
         UI.Corner(loopBtn, 7)
-        BindTheme(win, loopBtn, { BackgroundColor3 = "SurfaceContainerHigh" })
-        local loopIc = UI.Create("ImageLabel", {
-            AnchorPoint = Vector2_new(0.5, 0.5),
-            Position = UDim2_fromScale(0.5, 0.5),
-            Size = UDim2_fromOffset(13, 13),
-            BackgroundTransparency = 1,
-            ZIndex = 15,
-            Parent = loopBtn,
-        })
-        BindTheme(win, loopIc, { ImageColor3 = handle.Loop and "Primary" or "OnSurfaceVariant" })
-        Icons.Apply(loopIc, "repeat")
+        BindTheme(win, loopBtn, { BackgroundColor3 = "SurfaceContainerHigh", TextColor3 = handle.Loop and "Primary" or "OnSurfaceVariant" })
 
         -- Collapsible Playlist Drawer inside the card
         local playlistFrame = UI.Create("Frame", {
@@ -9953,9 +9916,9 @@ function ContainerMixin:CreateMusicPlayer(opts)
             scrubFill.Size = UDim2_fromScale(ratio, 1)
             scrubThumb.Position = UDim2_fromScale(ratio, 0.5)
             Icons.Apply(coverImg, tr.Cover or "music")
-            Icons.Apply(playIc, handle.Playing and "pause" or "play")
-            loopIc.ImageColor3 = handle.Loop and win.Theme.Primary or win.Theme.OnSurfaceVariant
-            spLbl.Text = (opts.SourceLabel or "MP3 Player") .. "  •  " .. tostring(math_floor(handle.Volume * 100)) .. "%"
+            playBtn.Text = handle.Playing and "⏸" or "▶"
+            loopBtn.TextColor3 = handle.Loop and win.Theme.Primary or win.Theme.OnSurfaceVariant
+            spLbl.Text = "♫  " .. (opts.SourceLabel or "MP3 Player") .. "  •  " .. tostring(math_floor(handle.Volume * 100)) .. "%"
             if playlistOpen then
                 rebuildPlaylist()
             end
