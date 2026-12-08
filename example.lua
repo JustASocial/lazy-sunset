@@ -536,13 +536,48 @@ SettingsTab:CreateSlider({
     end,
 })
 
+LazySunset:AddLocale("ru", {
+    ["Combat"] = "Бой",
+    ["Players & Media"] = "Игроки и Медиа",
+    ["Telemetry"] = "Телеметрия",
+    ["Themes & Config"] = "Темы и Настройки",
+    ["Dual Render Engine & MD3 Themes"] = "Двойной рендер и MD3 Темы",
+    ["Render Mode"] = "Режим рендера",
+    ["Switch seamlessly between opaque MD3 Standard and Liquid Glass."] = "Плавное переключение между плотным MD3 Standard и Liquid Glass.",
+    ["Glass Transparency"] = "Прозрачность стекла",
+    ["Built-in MD3 Theme"] = "Встроенная MD3 Тема",
+    ["Seed Generator Dark Mode"] = "Тёмный режим Seed-генератора",
+    ["MD3 Seed Color Generator"] = "Генератор палитры по цвету",
+    ["Generates a full 16-token MD3 palette dynamically from any seed color."] = "Динамически создаёт полную 16-токенную MD3 палитру из любого цвета.",
+    ["UI Scale"] = "Масштаб интерфейса",
+    ["Interface Language"] = "Язык интерфейса",
+    ["Theme Background Image"] = "Фоновое изображение темы",
+    ["Applies a custom image background across the window."] = "Накладывает кастомную картинку на фон всего окна.",
+    ["Unlock Cursor When Open"] = "Разблокировать курсор при открытии",
+    ["Automatically unlocks mouse in FPS / First-Person games while UI is visible."] = "Автоматически освобождает мышь в FPS-играх, пока открыто меню.",
+    ["GUI ZIndex (DisplayOrder)"] = "ZIndex окна (DisplayOrder)",
+    ["Adjust layer priority above or below other Roblox ScreenGuis."] = "Настройка приоритета слоя поверх или под другими ScreenGui.",
+    ["Configuration Profiles"] = "Профили конфигурации",
+    ["Profile Name"] = "Имя профиля",
+    ["Save Profile"] = "Сохранить профиль",
+    ["Load Profile"] = "Загрузить профиль",
+    ["Export Clipboard"] = "Экспорт в буфер",
+    ["Music Player"] = "Музыкальный плеер",
+    ["Thumbnail Gallery"] = "Галерея обложек",
+})
+
 SettingsTab:CreateDropdown({
     Title = "Interface Language",
     Options = { "en", "ru" },
     Value = "en",
     Callback = function(lang)
         LazySunset:SetLocale(lang)
-        Window:Notify({ Title = "Locale", Content = "Language set to: " .. lang, Type = "Info", Duration = 2 })
+        Window:Notify({
+            Title = lang == "ru" and "Локализация" or "Locale",
+            Content = (lang == "ru" and "Язык изменён на: " or "Language set to: ") .. lang,
+            Type = "Info",
+            Duration = 2,
+        })
     end,
 })
 

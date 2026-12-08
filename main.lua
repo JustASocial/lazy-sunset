@@ -697,6 +697,11 @@ LazySunset._locales["ru"] = {
 function LazySunset:SetLocale(lang)
     if type(lang) == "string" and self._locales[lang] then
         self._activeLocale = lang
+        for _, win in ipairs(self._windows) do
+            if win and not win._destroyed and win._applyLocale then
+                win:_applyLocale()
+            end
+        end
     end
 end
 
@@ -708,6 +713,14 @@ function LazySunset:AddLocale(lang, dict)
     for k, v in pairs(dict) do
         self._locales[lang][k] = v
     end
+end
+
+local function BindLocale(win, fn)
+    if not win or type(fn) ~= "function" then
+        return
+    end
+    win._localeBindings = win._localeBindings or {}
+    table_insert(win._localeBindings, fn)
 end
 
 local function T(key, fallback)
@@ -4252,10 +4265,13 @@ local function CreateTitleDescBlock(win, parent, handle, rightReserve)
     })
     BindTheme(win, descLbl, { TextColor3 = "OnSurfaceVariant" })
 
+    handle._origTitle = handle._origTitle or handle.Title
+    handle._origDesc = handle._origDesc or handle.Desc
     handle._syncMeta = function()
-        titleLbl.Text = handle.Title
-        descLbl.Text = handle.Desc or ""
-        descLbl.Visible = (handle.Desc ~= nil and handle.Desc ~= "")
+        titleLbl.Text = T(handle._origTitle, handle.Title)
+        local dText = (handle._origDesc and handle._origDesc ~= "") and T(handle._origDesc, handle._origDesc) or (handle.Desc or "")
+        descLbl.Text = dText
+        descLbl.Visible = (dText ~= nil and dText ~= "")
         local st = handle._customStyle
         if st and st.TextColor then
             local tc = type(st.TextColor) == "string" and HexToColor3(st.TextColor) or st.TextColor
@@ -4284,6 +4300,11 @@ local function CreateTitleDescBlock(win, parent, handle, rightReserve)
         end
         task_defer(updateTitleMaxWidth)
     end
+    BindLocale(win, function()
+        if titleLbl.Parent and handle._syncMeta then
+            handle._syncMeta()
+        end
+    end)
 
     return textHolder, titleLbl, descLbl
 end
@@ -4340,11 +4361,6 @@ function LazySunset:CreateWindow(opts)
     sg.Parent = guiParent
     janitor:Add(sg, "Destroy")
 
-    local uiScale = UI.Create("UIScale", {
-        Scale = opts.Scale or 1,
-        Parent = sg,
-    })
-
     local win = {
         Title = opts.Title or opts.Name or "Lazy Sunset",
         Subtitle = opts.Subtitle or opts.Author or ("v" .. LazySunset.Version),
@@ -4374,6 +4390,7 @@ function LazySunset:CreateWindow(opts)
         _quickBinds = {},
         _themeBindings = {},
         _modeBindings = {},
+        _localeBindings = {},
         _commandIndex = {},
         _janitor = janitor,
         _destroyed = false,
@@ -4394,9 +4411,10 @@ function LazySunset:CreateWindow(opts)
     AttachSurfaceStyle(win, mainFrame, mainStroke, "Surface", 0)
     win.MainFrame = mainFrame
     local winScaleObj = UI.Create("UIScale", {
-        Scale = 1,
+        Scale = win.Scale,
         Parent = mainFrame,
     })
+    win.UIScale = winScaleObj
     win._winAnimScale = winScaleObj
 
     -- Native Roblox Modal unlocker (unlocks mouse in FPS/FirstPerson games while GUI is visible, zero idle loops)
@@ -4658,6 +4676,11 @@ function LazySunset:CreateWindow(opts)
         Parent = sideSearch,
     })
     BindTheme(win, sLbl, { TextColor3 = "OnSurfaceVariant" })
+    BindLocale(win, function()
+        if sLbl.Parent then
+            sLbl.Text = T("SidebarSearch")
+        end
+    end)
 
     local sHint = UI.Create("TextLabel", {
         AnchorPoint = Vector2_new(1, 0.5),
@@ -4875,13 +4898,13 @@ function LazySunset:CreateWindow(opts)
         end
         if show then
             mainFrame.Visible = true
-            winScaleObj.Scale = 0.94
-            TweenManager.Play(winScaleObj, Tweens.Standard, { Scale = 1 }, "win_vis")
+            winScaleObj.Scale = self.Scale * 0.94
+            TweenManager.Play(winScaleObj, Tweens.Standard, { Scale = self.Scale }, "win_vis")
             if self._openButton then
                 self._openButton.Visible = false
             end
         else
-            TweenManager.Play(winScaleObj, Tweens.Fast, { Scale = 0.94 }, "win_vis")
+            TweenManager.Play(winScaleObj, Tweens.Fast, { Scale = self.Scale * 0.94 }, "win_vis")
             if self._openButton then
                 self._openButton.Visible = true
             end
@@ -4929,8 +4952,24 @@ function LazySunset:CreateWindow(opts)
 
     function win:SetScale(scale)
         self.Scale = math_clamp(tonumber(scale) or 1, 0.5, 1.8)
-        uiScale.Scale = self.Scale
+        if self.Visible then
+            TweenManager.Play(winScaleObj, Tweens.Fast, { Scale = self.Scale }, "win_vis")
+        else
+            winScaleObj.Scale = self.Scale
+        end
         return self
+    end
+
+    function win:_applyLocale()
+        for i = #self._localeBindings, 1, -1 do
+            local fn = self._localeBindings[i]
+            if type(fn) == "function" then
+                fn()
+            end
+        end
+        if self._activeTab then
+            pageTitleLbl.Text = T(self._activeTab._origTitle or self._activeTab.Title, self._activeTab.Title)
+        end
     end
 
     function win:SetDisplayOrder(order)
@@ -5244,6 +5283,7 @@ function LazySunset:CreateWindow(opts)
 
         local favTabObj = {
             Title = T("Favorites"),
+            _origTitle = "Favorites",
             _rootPage = favPage,
             _scrollFrame = favPage,
             _sideBtn = createSidebarButton(T("Favorites"), "star", 0, function()
@@ -5256,6 +5296,11 @@ function LazySunset:CreateWindow(opts)
                 end
             end,
         }
+        BindLocale(win, function()
+            favTabObj.Title = T("Favorites")
+            favTabObj._sideBtn.lbl.Text = favTabObj.Title
+            emptyFavLbl.Text = T("NoFavorites")
+        end)
         win._favTabObj = favTabObj
 
         local favRows = {}
@@ -5462,8 +5507,14 @@ function LazySunset:CreateWindow(opts)
         tabObj._tab = tabObj
         AttachContainerMethods(tabObj)
 
-        tabObj._sideBtn = createSidebarButton(tabTitle, tabObj.Icon, tabCounter, function()
+        tabObj._origTitle = tabTitle
+        tabObj.Title = T(tabTitle, tabTitle)
+        tabObj._sideBtn = createSidebarButton(tabObj.Title, tabObj.Icon, tabCounter, function()
             self:_selectTab(tabObj)
+        end)
+        BindLocale(self, function()
+            tabObj.Title = T(tabObj._origTitle, tabObj._origTitle)
+            tabObj._sideBtn.lbl.Text = tabObj.Title
         end)
 
         function tabObj:_selectSubTab(subObj)
@@ -6059,9 +6110,10 @@ function ContainerMixin:CreateSlider(opts)
         end
         handle._syncUI = sync
 
-        local function setFromPointer(px)
-            local absX = trackBar.AbsolutePosition.X
-            local absW = math_max(1, trackBar.AbsoluteSize.X)
+        local dragAbsX, dragAbsW = nil, nil
+        local function setFromPointer(px, useCached)
+            local absX = (useCached and dragAbsX) or trackBar.AbsolutePosition.X
+            local absW = (useCached and dragAbsW) or math_max(1, trackBar.AbsoluteSize.X)
             local ratio = math_clamp((px - absX) / absW, 0, 1)
             local newVal = snap(minVal + ratio * (maxVal - minVal))
             if newVal ~= handle.Value then
@@ -6075,21 +6127,24 @@ function ContainerMixin:CreateSlider(opts)
             if handle.Locked then return end
             if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
                 dragging = true
+                dragAbsX = trackBar.AbsolutePosition.X
+                dragAbsW = math_max(1, trackBar.AbsoluteSize.X)
                 TweenManager.Play(knob, Tweens.Instant, { Size = UDim2_fromOffset(18, 18) }, "sl_knob_sz")
                 local mx = UI.GetPointerPos(inp)
-                setFromPointer(mx)
+                setFromPointer(mx, true)
                 if moveConn then moveConn:Disconnect() end
                 if endConn then endConn:Disconnect() end
                 moveConn = UserInputService.InputChanged:Connect(function(ch)
                     if not dragging then return end
                     if ch.UserInputType == Enum.UserInputType.MouseMovement or ch.UserInputType == Enum.UserInputType.Touch then
                         local cx = UI.GetPointerPos(ch)
-                        setFromPointer(cx)
+                        setFromPointer(cx, true)
                     end
                 end)
                 endConn = UserInputService.InputEnded:Connect(function(en)
                     if en.UserInputType == Enum.UserInputType.MouseButton1 or en.UserInputType == Enum.UserInputType.Touch then
                         dragging = false
+                        dragAbsX, dragAbsW = nil, nil
                         TweenManager.Play(knob, Tweens.Instant, { Size = UDim2_fromOffset(14, 14) }, "sl_knob_sz")
                         if moveConn then moveConn:Disconnect() moveConn = nil end
                         if endConn then endConn:Disconnect() endConn = nil end
