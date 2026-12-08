@@ -1955,7 +1955,7 @@ local function ShowLightbox(win, imageOrList, arg2, arg3, arg4)
     end
 
     local zoomBtn, zoomIc, zoomSt = makeToolBtn("search", nil)
-    local drawBtn, _, drawSt = makeToolBtn(nil, "✎")
+    local drawBtn, drawIc, drawSt = makeToolBtn("pencil", nil)
     local closeBtn = makeToolBtn("x", nil)
 
     local stage = UI.Create("Frame", {
@@ -2006,7 +2006,7 @@ local function ShowLightbox(win, imageOrList, arg2, arg3, arg4)
         zoomSt.Color = zoomed and win.Theme.Primary or win.Theme.OutlineVariant
 
         drawBtn.BackgroundColor3 = drawMode and win.Theme.PrimaryContainer or win.Theme.SurfaceContainerHigh
-        drawBtn.TextColor3 = drawMode and win.Theme.Primary or win.Theme.OnSurface
+        if drawIc then drawIc.ImageColor3 = drawMode and win.Theme.Primary or win.Theme.OnSurface end
         drawSt.Color = drawMode and win.Theme.Primary or win.Theme.OutlineVariant
     end
 
@@ -2090,10 +2090,10 @@ local function ShowLightbox(win, imageOrList, arg2, arg3, arg4)
             Parent = sketchLayer,
         })
         UI.Corner(seg, 2)
-        task_delay(1.8, function()
+        task_delay(5.5, function()
             if not lbAlive or not seg.Parent then return end
             TweenManager.Play(seg, Tweens.Smooth, { BackgroundTransparency = 1 }, "lb_fade")
-            task_delay(0.45, function()
+            task_delay(0.6, function()
                 if seg and seg.Parent then seg:Destroy() end
             end)
         end)
@@ -11509,7 +11509,6 @@ function ContainerMixin:CreateVideoPlayer(opts)
 
         local listBtn = makeVBtn(rightCtrls, "list", false)
         local loopBtn, loopIc = makeVBtn(rightCtrls, "repeat", false)
-        local fullBtn = makeVBtn(rightCtrls, "maximize", false)
 
         local vListFrame = UI.Create("Frame", {
             Size = UDim2_new(1, 0, 0, 0),
@@ -11661,60 +11660,6 @@ function ContainerMixin:CreateVideoPlayer(opts)
             handle.Loop = not handle.Loop
             vf.Looped = handle.Loop
             syncVideoUI()
-        end)
-
-        fullBtn.MouseButton1Click:Connect(function()
-            local scrim = win._modalScrim
-            scrim.Visible = true
-            TweenManager.Play(scrim, Tweens.Fast, { BackgroundTransparency = 0.25 }, "scrim")
-            local pop = UI.Create("Frame", {
-                AnchorPoint = Vector2_new(0.5, 0.5),
-                Position = UDim2_fromScale(0.5, 0.5),
-                Size = UDim2_fromScale(0.76, 0.76),
-                ClipsDescendants = true,
-                ZIndex = 135,
-                Parent = scrim,
-            })
-            UI.Corner(pop, 14)
-            local st = UI.Stroke(pop, nil, 1, 0.3)
-            AttachSurfaceStyle(win, pop, st, "SurfaceContainer", 0)
-            local popVf = UI.Create("VideoFrame", {
-                Size = UDim2_fromScale(1, 1),
-                BackgroundTransparency = 1,
-                Video = vf.Video,
-                TimePosition = vf.TimePosition,
-                Playing = handle.Playing,
-                Looped = handle.Loop,
-                Volume = handle.Volume,
-                ZIndex = 136,
-                Parent = pop,
-            })
-            local cBtn = UI.Create("TextButton", {
-                AnchorPoint = Vector2_new(1, 0),
-                Position = UDim2_new(1, -10, 0, 10),
-                Size = UDim2_fromOffset(30, 30),
-                AutoButtonColor = false,
-                Text = "",
-                ZIndex = 138,
-                Parent = pop,
-            })
-            UI.Corner(cBtn, 99)
-            BindTheme(win, cBtn, { BackgroundColor3 = "SurfaceContainerHigh" })
-            local cic = UI.Create("ImageLabel", {
-                AnchorPoint = Vector2_new(0.5, 0.5),
-                Position = UDim2_fromScale(0.5, 0.5),
-                Size = UDim2_fromOffset(14, 14),
-                BackgroundTransparency = 1,
-                ZIndex = 139,
-                Parent = cBtn,
-            })
-            BindTheme(win, cic, { ImageColor3 = "OnSurface" })
-            Icons.Apply(cic, "x")
-            cBtn.MouseButton1Click:Connect(function()
-                pcall(function() vf.TimePosition = popVf.TimePosition end)
-                pop:Destroy()
-                scrim.Visible = false
-            end)
         end)
 
         local seeking, volDragging = false, false
