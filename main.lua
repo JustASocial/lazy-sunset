@@ -1,17 +1,3 @@
---[[
-    Lazy Sunset UI Library (lazy-sunset)
-    Modern Material Design 3 (MD3) High-Performance Roblox Luau UI Library
-    Designed for massive hubs (30,000+ LOC, 200-500+ elements) with zero idle loops,
-    <15ms non-blocking startup, Smart Tab Virtualization, O(1) registries,
-    Dual Render Engine (Standard & Liquid Glass), and cross-executor compatibility.
-
-    Version: 1.0.0
-    License: MIT
---]]
-
---==============================================================================
--- [1] LOCALIZED GLOBALS & ENVIRONMENT POLYFILLS
---==============================================================================
 
 local Instance_new = Instance.new
 local Color3_fromRGB = Color3.fromRGB
@@ -337,10 +323,6 @@ function Env.JsonDecode(str)
     return ok and res or nil
 end
 
---==============================================================================
--- [2] JANITOR (MEMORY GUARD), TWEEN MANAGER & UI MICRO-FACTORY
---==============================================================================
-
 local Janitor = {}
 Janitor.__index = Janitor
 
@@ -608,10 +590,6 @@ function UI.GetPointerPos(input)
     return 0, 0
 end
 
---==============================================================================
--- [3] LOCALIZATION SYSTEM
---==============================================================================
-
 LazySunset._locales["en"] = {
     SearchPlaceholder = "Search commands, tabs, themes... (Ctrl+K)",
     SidebarSearch = "Search...",
@@ -735,10 +713,6 @@ local function T(key, fallback)
     return fallback or key
 end
 
---==============================================================================
--- [4] MD3 COLOR SYSTEM, 5 BUILT-IN THEMES, SEED GENERATOR & DUAL RENDERER
---==============================================================================
-
 local MD3_TOKENS = {
     "Primary",
     "OnPrimary",
@@ -827,22 +801,22 @@ end
 
 LazySunset._themes["Lazy Sunset"] = {
     IsDark = true,
-    Primary = HexToColor3("#FF7B54"),
-    OnPrimary = HexToColor3("#2A0A00"),
-    PrimaryContainer = HexToColor3("#4D1E10"),
-    OnPrimaryContainer = HexToColor3("#FFDAD0"),
-    Secondary = HexToColor3("#FFB26B"),
-    Surface = HexToColor3("#0D0B10"),
-    SurfaceContainerLow = HexToColor3("#131018"),
-    SurfaceContainer = HexToColor3("#191520"),
-    SurfaceContainerHigh = HexToColor3("#221D2B"),
-    Outline = HexToColor3("#3B3347"),
-    OutlineVariant = HexToColor3("#282231"),
-    OnSurface = HexToColor3("#F3EDF7"),
-    OnSurfaceVariant = HexToColor3("#A99FB8"),
-    Error = HexToColor3("#F26B6B"),
-    Success = HexToColor3("#4ADE80"),
-    Warning = HexToColor3("#FBBF24"),
+    Primary = HexToColor3("#F4F4F5"),
+    OnPrimary = HexToColor3("#09090B"),
+    PrimaryContainer = HexToColor3("#27272A"),
+    OnPrimaryContainer = HexToColor3("#FAFAFA"),
+    Secondary = HexToColor3("#D4D4D8"),
+    Surface = HexToColor3("#09090B"),
+    SurfaceContainerLow = HexToColor3("#0E0E12"),
+    SurfaceContainer = HexToColor3("#141418"),
+    SurfaceContainerHigh = HexToColor3("#1C1C22"),
+    Outline = HexToColor3("#32323B"),
+    OutlineVariant = HexToColor3("#222229"),
+    OnSurface = HexToColor3("#F4F4F5"),
+    OnSurfaceVariant = HexToColor3("#A1A1AA"),
+    Error = HexToColor3("#EF4444"),
+    Success = HexToColor3("#22C55E"),
+    Warning = HexToColor3("#EAB308"),
 }
 
 LazySunset._themes["Obsidian Cobalt"] = {
@@ -1061,7 +1035,6 @@ function LazySunset:ImportThemeJSON(jsonStr, registerName)
     return normalized
 end
 
--- O(1) Theme Binding & Dual Render Engine helpers attached to Window
 local function BindTheme(win, inst, propMap)
     if not win or not inst then
         return
@@ -1120,13 +1093,11 @@ local function ApplyThemeToWindow(win, animated)
         pcall(modeBindings[i], win.Mode, theme, win, animated)
     end
 
-    -- Apply theme BackgroundImage if defined on theme (unless overridden via SetBackgroundImage)
     if win._applyThemeBackground then
         win:_applyThemeBackground(theme, animated)
     end
 end
 
--- Helper to attach DualRenderEngine surface + glossy glass border to any card/panel
 local function AttachSurfaceStyle(win, frame, stroke, role, baseTransparency)
     role = role or "SurfaceContainer"
     local glassGradient = nil
@@ -1218,10 +1189,6 @@ local function AttachSurfaceStyle(win, frame, stroke, role, baseTransparency)
     return glassGradient
 end
 
---==============================================================================
--- [5] ASYNC NON-BLOCKING ICON ENGINE (Footagesus/Icons v2 + Fallback)
---==============================================================================
-
 local Icons = {
     DefaultPack = "lucide",
     Packs = {},
@@ -1240,7 +1207,6 @@ local VALID_PACKS = {
     gravity = true,
 }
 
--- Instant offline-safe fallback assets & Unicode glyphs so UI never breaks or yields
 local FALLBACK_ASSETS = {
     home = "rbxassetid://7733960981",
     house = "rbxassetid://7733960981",
@@ -1422,7 +1388,6 @@ function Icons.Apply(label, iconSpec)
         return true
     end
 
-    -- Check loaded pack immediately
     local pack = Icons.Packs[kind]
     if pack then
         local entry = pack.Icons and pack.Icons[value]
@@ -1437,7 +1402,6 @@ function Icons.Apply(label, iconSpec)
         end
     end
 
-    -- Instant fallback while async pack downloads
     local fb = FALLBACK_ASSETS[string_lower(value)] or FALLBACK_ASSETS.sparkles
     label.Image = fb
     label.ImageRectSize = Vector2_new(0, 0)
@@ -1473,10 +1437,6 @@ function LazySunset:GameIcon(placeId, size)
     return string_format("rbxthumb://type=GameIcon&id=%d&w=%s&h=%s", pid, w or "512", h or "512")
 end
 
---==============================================================================
--- [6] GLOBAL OVERLAYS: NOTIFY, DIALOG, LIGHTBOX, CONTEXT MENU, PALETTE, PORTALS
---==============================================================================
-
 local function AttachPressEffect(btn, overlayTarget, hoverAlpha, pressAlpha)
     local hAlpha = hoverAlpha or 0.92
     local pAlpha = pressAlpha or 0.84
@@ -1501,7 +1461,6 @@ local function AttachPressEffect(btn, overlayTarget, hoverAlpha, pressAlpha)
     end)
 end
 
--- Helper: Event-driven Dragging (Zero RenderStepped)
 local function MakeDraggable(win, handle, target, onTapOrEnd, threshold)
     local moveConn = nil
     local endConn = nil
@@ -1570,7 +1529,6 @@ local function MakeDraggable(win, handle, target, onTapOrEnd, threshold)
     end)
 end
 
--- Notification / Toast System
 local function InitNotifications(win)
     local holder = UI.Create("Frame", {
         Name = "ToastContainer",
@@ -1598,7 +1556,7 @@ local function CreateToastOnWindow(win, opts)
     local title = opts.Title or "Notification"
     local content = opts.Content or opts.Desc or ""
     local duration = opts.Duration or 4.5
-    local nType = opts.Type or "Info" -- Info, Success, Warning, Error
+    local nType = opts.Type or "Info"
     local icon = opts.Icon or opts.Image
     if not icon then
         if nType == "Success" then icon = "check"
@@ -1623,7 +1581,6 @@ local function CreateToastOnWindow(win, opts)
     local stroke = UI.Stroke(card, nil, 1, 0.25)
     AttachSurfaceStyle(win, card, stroke, "SurfaceContainerHigh", 0.04)
 
-    -- Subtle slide-in animation
     local targetToastAlpha = card.BackgroundTransparency
     card.BackgroundTransparency = 1
     TweenManager.Play(card, Tweens.Standard, { BackgroundTransparency = targetToastAlpha }, "toast_in")
@@ -1715,7 +1672,6 @@ local function CreateToastOnWindow(win, opts)
     })
     BindTheme(win, progFill, { BackgroundColor3 = accentToken })
 
-    -- Click to dismiss
     local dismissed = false
     local function dismiss()
         if dismissed then return end
@@ -1747,7 +1703,6 @@ local function CreateToastOnWindow(win, opts)
     return { Dismiss = dismiss }
 end
 
--- Modal Scrim + Dialog
 local function InitDialogAndLightbox(win)
     local scrim = UI.Create("TextButton", {
         Name = "ModalScrim",
@@ -1894,7 +1849,6 @@ local function ShowDialogOnWindow(win, opts)
     return { Close = close }
 end
 
--- Compact Interactive Lightbox (Swipe/Browse, Magnifier Zoom+Pan, Ephemeral Pencil Sketch)
 local function ShowLightbox(win, imageOrList, arg2, arg3, arg4)
     local scrim = win._modalScrim
     scrim.Visible = true
@@ -1925,7 +1879,6 @@ local function ShowLightbox(win, imageOrList, arg2, arg3, arg4)
     local cScale = UI.Create("UIScale", { Scale = 0.94, Parent = container })
     TweenManager.Play(cScale, Tweens.Expressive, { Scale = 1 }, "lb_open")
 
-    -- Top Toolbar (Title + Counter on left, Zoom + Pencil + Close on right)
     local topBar = UI.Create("Frame", {
         Position = UDim2_fromOffset(14, 10),
         Size = UDim2_new(1, -28, 0, 32),
@@ -2005,7 +1958,6 @@ local function ShowLightbox(win, imageOrList, arg2, arg3, arg4)
     local drawBtn, _, drawSt = makeToolBtn(nil, "✎")
     local closeBtn = makeToolBtn("x", nil)
 
-    -- Viewport Stage (Pan + Zoom + Ephemeral Pencil Sketch Layer)
     local stage = UI.Create("Frame", {
         Position = UDim2_fromOffset(14, 48),
         Size = UDim2_new(1, -28, 1, -62),
@@ -2088,7 +2040,6 @@ local function ShowLightbox(win, imageOrList, arg2, arg3, arg4)
         showIndex(curIdx)
     end)
 
-    -- Left / Right Gallery Navigation inside Lightbox
     if #list > 1 then
         local function makeNavArrow(isRight, iconName, delta)
             local nb = UI.Create("TextButton", {
@@ -2123,7 +2074,6 @@ local function ShowLightbox(win, imageOrList, arg2, arg3, arg4)
         makeNavArrow(true, "chevron-right", 1)
     end
 
-    -- Pan (when zoomed) or Ephemeral Pencil Sketch (fades & destroys after ~2.4s)
     local isDown, lastX, lastY, panStartPos = false, 0, 0, nil
     local function spawnStrokeSegment(x1, y1, x2, y2)
         local dx, dy = x2 - x1, y2 - y1
@@ -2212,7 +2162,6 @@ local function ShowLightbox(win, imageOrList, arg2, arg3, arg4)
     end)
 end
 
--- Universal Element Context Menu (RMB / Long-Press)
 local function InitContextMenu(win)
     local overlay = UI.Create("TextButton", {
         Name = "ContextMenuOverlay",
@@ -2407,7 +2356,6 @@ local function InitContextMenu(win)
             })
         end
 
-        -- Per-window & per-element custom items
         if type(cfg.CustomItems) == "table" then
             for _, item in ipairs(cfg.CustomItems) do
                 if type(item) == "table" and item.Label then
@@ -2501,7 +2449,6 @@ local function InitContextMenu(win)
     end
 end
 
--- Shared Floating Dropdown Overlay (prevents ScrollingFrame clipping)
 local function InitDropdownPortal(win)
     local portal = UI.Create("TextButton", {
         Name = "DropdownPortal",
@@ -2522,7 +2469,6 @@ local function InitDropdownPortal(win)
     end)
 end
 
--- Shared Floating Colorpicker Overlay
 local function InitColorpickerPortal(win)
     local portal = UI.Create("TextButton", {
         Name = "ColorpickerPortal",
@@ -2542,7 +2488,6 @@ local function InitColorpickerPortal(win)
     end)
 end
 
--- Command Palette (Ctrl+K / Sidebar Search) using O(1) pre-indexed CommandIndex
 local function InitCommandPalette(win)
     local overlay = UI.Create("TextButton", {
         Name = "CommandPaletteOverlay",
@@ -2826,10 +2771,6 @@ local function InitCommandPalette(win)
     end
 end
 
---==============================================================================
--- [7] KEYSYSTEM, OPEN BUTTON, FLOATING HUD & RADIAL WHEEL
---==============================================================================
-
 local function RunKeySystem(win, keyOpts, onUnlocked)
     local keys = keyOpts.Key or keyOpts.Keys or {}
     if type(keys) == "string" then
@@ -2852,7 +2793,6 @@ local function RunKeySystem(win, keyOpts, onUnlocked)
         return false
     end
 
-    -- Check cached key on disk (non-blocking)
     if saveKey and Env.HasFS and Env.IsFile(filePath) then
         local saved = Env.ReadFile(filePath)
         if saved and matchesKey(saved) then
@@ -2861,7 +2801,6 @@ local function RunKeySystem(win, keyOpts, onUnlocked)
         end
     end
 
-    -- Async remote key list fetch if configured
     if keyOpts.GrabKeyFromSite and type(keyOpts.KeyUrl or (keys[1])) == "string" then
         local url = keyOpts.KeyUrl or keys[1]
         if string_find(url, "^https?://") then
@@ -2879,7 +2818,6 @@ local function RunKeySystem(win, keyOpts, onUnlocked)
         end
     end
 
-    -- Build MD3 KeySystem Modal
     win.MainFrame.Visible = false
     win.Visible = false
     if win._openButton then
@@ -3116,7 +3054,7 @@ local function RunKeySystem(win, keyOpts, onUnlocked)
             statusLbl.Visible = true
             statusLbl.Text = T("InvalidKey")
             BindTheme(win, statusLbl, { TextColor3 = "Error" })
-            -- Tactile horizontal shake feedback
+
             task_spawn(function()
                 for _, dx in ipairs({ 9, -9, 6, -6, 3, 0 }) do
                     if not card or not card.Parent then break end
@@ -3137,7 +3075,6 @@ local function RunKeySystem(win, keyOpts, onUnlocked)
     end)
 end
 
--- Draggable OpenButton (PC + Mobile drag-vs-tap threshold)
 local function InitOpenButton(win, cfg)
     cfg = type(cfg) == "table" and cfg or {}
     local isMobile = Env.IsMobile()
@@ -3199,7 +3136,6 @@ local function InitOpenButton(win, cfg)
     }
 end
 
--- FloatingHUD / Watermark (works even when window is hidden, throttled 0.5s)
 function LazySunset._createFloatingHUD(win, opts)
     opts = opts or {}
     local frame = UI.Create("Frame", {
@@ -3262,7 +3198,6 @@ function LazySunset._createFloatingHUD(win, opts)
         Visible = frame.Visible,
     }
 
-    -- Zero RenderStepped in idle: compute FPS via workspace:GetRealPhysicsFPS()
     local function computeStatsOnce()
         local parts = {}
         if showFPS then
@@ -3330,7 +3265,6 @@ function LazySunset._createFloatingHUD(win, opts)
     return hud
 end
 
--- RadialWheel (up to 8 quick-access slots, hold key + event-driven pointer angle)
 function LazySunset._createRadialWheel(win, opts)
     opts = opts or {}
     local triggerKey = ResolveKeyCode(opts.Key, Enum.KeyCode.V)
@@ -3530,10 +3464,6 @@ function LazySunset._createRadialWheel(win, opts)
         end,
     }
 end
-
---==============================================================================
--- [8] CONFIG MANAGER (O(1) FLAGS + DEBOUNCED AUTOSAVE + PROFILES)
---==============================================================================
 
 local function InitConfigManager(win, cfgOpts)
     cfgOpts = type(cfgOpts) == "table" and cfgOpts or {}
@@ -3754,12 +3684,7 @@ local function InitConfigManager(win, cfgOpts)
     return cm
 end
 
---==============================================================================
--- [9] WINDOW, SIDEBAR, SUBTABS, FAVORITES & SMART TAB VIRTUALIZATION
---==============================================================================
-
 local ContainerMixin = {}
-local AttachHoverTooltip
 
 local function RegisterElementHandle(container, opts, elemType, defaultVal)
     local win = container._win
@@ -3787,7 +3712,6 @@ local function RegisterElementHandle(container, opts, elemType, defaultVal)
         Desc = desc,
         Icon = opts.Icon,
         Flag = flag,
-        Tooltip = opts.Tooltip,
         Default = defaultVal,
         Value = defaultVal,
         Locked = opts.Locked == true,
@@ -4035,7 +3959,6 @@ local function RegisterElementHandle(container, opts, elemType, defaultVal)
         win.Flags[flag] = handle
     end
 
-    -- Pre-index into O(1) CommandIndex for CommandPalette
     local tabTitle = container._tab and container._tab.Title or ""
     local subTitle = container._subTab and container._subTab.Title or ""
     local pathLabel = subTitle ~= "" and (tabTitle .. " > " .. subTitle) or tabTitle
@@ -4101,7 +4024,6 @@ local function EnqueueMount(container, handle, mountFn)
     end
 end
 
--- Attach Right-Click & Long-Press Context Menu + Hover State + Lock Overlay + Highlight Ring
 local function BuildElementCard(container, handle, height, hasCustomPadding)
     local win = container._win
     local card = UI.Create("Frame", {
@@ -4225,7 +4147,7 @@ local function BuildElementCard(container, handle, height, hasCustomPadding)
 
         if st.Living then
             local cfg = type(st.Living) == "table" and st.Living or {}
-            local target = cfg.Target or "Both" -- Border | Fill | Both
+            local target = cfg.Target or "Both"
             local speed = math_clamp(tonumber(cfg.Speed) or 1, 0.2, 5)
             local seq = buildLivingSequence(cfg)
             local loopInfo = TweenInfo_new(3.2 / speed, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1)
@@ -4276,7 +4198,6 @@ local function BuildElementCard(container, handle, height, hasCustomPadding)
         task_defer(applyCardStyle)
     end
 
-    -- Smooth hover state-layer on card border
     card.MouseEnter:Connect(function()
         if handle.Locked then return end
         if not (handle._customStyle and handle._customStyle.Living) then
@@ -4303,7 +4224,6 @@ local function BuildElementCard(container, handle, height, hasCustomPadding)
         UI.Padding(card, 10, 14, 10, 14)
     end
 
-    -- Lock overlay
     local lockOverlay = UI.Create("TextButton", {
         Size = UDim2_fromScale(1, 1),
         BackgroundColor3 = Color3_fromRGB(0, 0, 0),
@@ -4326,7 +4246,6 @@ local function BuildElementCard(container, handle, height, hasCustomPadding)
     BindTheme(win, lockIcon, { ImageColor3 = "OnSurface" })
     Icons.Apply(lockIcon, "lock")
 
-    -- Right-click (PC) & Long-press 0.45s (Mobile/Touch) Context Menu trigger
     local longPressThread = nil
     local pressStartX, pressStartY = 0, 0
 
@@ -4371,11 +4290,6 @@ local function BuildElementCard(container, handle, height, hasCustomPadding)
     handle._stroke = stroke
     handle._highlightStroke = highlightStroke
     handle._lockOverlay = lockOverlay
-    if AttachHoverTooltip then
-        AttachHoverTooltip(win, card, function()
-            return handle.Tooltip or ""
-        end)
-    end
     return card
 end
 
@@ -4556,14 +4470,12 @@ local function AttachContainerMethods(container)
     end
 end
 
--- CreateWindow Implementation
 function LazySunset:CreateWindow(opts)
     opts = opts or {}
     local secureMode = opts.SecureMode ~= false
     local guiParent = Env.GetGuiParent(secureMode)
     local tagAttr = "LazySunsetWindowInstance"
 
-    -- Clean up any prior instance cleanly (zero _G/getgenv pollution)
     Env.CleanupOldInstances(guiParent, tagAttr)
 
     local janitor = Janitor.new()
@@ -4629,7 +4541,6 @@ function LazySunset:CreateWindow(opts)
         end
     end)
 
-    -- Main Window Shell
     local mainFrame = UI.Create("Frame", {
         Name = "MainWindow",
         AnchorPoint = Vector2_new(0.5, 0.5),
@@ -4650,7 +4561,6 @@ function LazySunset:CreateWindow(opts)
     win.UIScale = winScaleObj
     win._winAnimScale = winScaleObj
 
-    -- Native Roblox Modal unlocker (unlocks mouse in FPS/FirstPerson games while GUI is visible, zero idle loops)
     local modalUnlocker = UI.Create("TextButton", {
         Name = "CursorUnlocker",
         Size = UDim2_fromOffset(0, 0),
@@ -4662,7 +4572,6 @@ function LazySunset:CreateWindow(opts)
     })
     win._modalUnlocker = modalUnlocker
 
-    -- Optional Custom Window Background Image / Gradient
     if opts.BackgroundImage then
         win._windowBgImage = opts.BackgroundImage
         win._windowBgAlpha = opts.BackgroundImageTransparency or 0.82
@@ -4692,7 +4601,6 @@ function LazySunset:CreateWindow(opts)
         win._bgGradient = bgGrad
     end
 
-    -- Top Header Bar (Title + Subtitle on left, Controls on right)
     local topBar = UI.Create("Frame", {
         Size = UDim2_new(1, 0, 0, 52),
         BackgroundTransparency = 1,
@@ -4746,7 +4654,6 @@ function LazySunset:CreateWindow(opts)
     })
     BindTheme(win, winSubLbl, { TextColor3 = "OnSurfaceVariant" })
 
-    -- Top-Right Window Controls (Mode Switch Pill, Minimize, Expand, Close)
     local topControls = UI.Create("Frame", {
         AnchorPoint = Vector2_new(1, 0.5),
         Position = UDim2_new(1, -14, 0.5, 0),
@@ -4837,10 +4744,8 @@ function LazySunset:CreateWindow(opts)
         end
     end)
 
-    -- Event-driven dragging on TopBar
     MakeDraggable(win, topBar, mainFrame, nil, 4)
 
-    -- Subtle 1px header divider rule
     local headerRule = UI.Create("Frame", {
         Position = UDim2_fromOffset(12, 52),
         Size = UDim2_new(1, -24, 0, 1),
@@ -4851,7 +4756,6 @@ function LazySunset:CreateWindow(opts)
     })
     BindTheme(win, headerRule, { BackgroundColor3 = "OutlineVariant" })
 
-    -- Body Container below TopBar
     local body = UI.Create("Frame", {
         Position = UDim2_fromOffset(12, 58),
         Size = UDim2_new(1, -24, 1, -70),
@@ -4860,7 +4764,6 @@ function LazySunset:CreateWindow(opts)
         Parent = mainFrame,
     })
 
-    -- Left Sidebar Card
     local sidebarWidth = isMobile and 172 or 206
     local sidebar = UI.Create("Frame", {
         Size = UDim2_new(0, sidebarWidth, 1, 0),
@@ -4873,7 +4776,6 @@ function LazySunset:CreateWindow(opts)
     AttachSurfaceStyle(win, sidebar, sideStroke, "SurfaceContainerLow", 0)
     UI.Padding(sidebar, 10, 10, 10, 10)
 
-    -- Sidebar Search Pill (opens CommandPalette)
     local sideSearch = UI.Create("TextButton", {
         Size = UDim2_new(1, 0, 0, 34),
         AutoButtonColor = false,
@@ -4932,7 +4834,6 @@ function LazySunset:CreateWindow(opts)
         win:OpenCommandPalette()
     end)
 
-    -- Sidebar Tabs ScrollList
     local tabScroll = UI.Create("ScrollingFrame", {
         Position = UDim2_fromOffset(0, 42),
         Size = UDim2_new(1, 0, 1, -104),
@@ -4947,7 +4848,6 @@ function LazySunset:CreateWindow(opts)
     BindTheme(win, tabScroll, { ScrollBarImageColor3 = "Primary" })
     UI.List(tabScroll, Enum.FillDirection.Vertical, 4)
 
-    -- Sidebar Bottom Player Profile Card
     local profileCard = UI.Create("Frame", {
         AnchorPoint = Vector2_new(0, 1),
         Position = UDim2_fromScale(0, 1),
@@ -5003,7 +4903,6 @@ function LazySunset:CreateWindow(opts)
     })
     BindTheme(win, profHandle, { TextColor3 = "OnSurfaceVariant" })
 
-    -- Non-blocking async player thumbnail fetch
     if LocalPlayer and Players then
         avatarImg.Image = LazySunset:PlayerThumbnail(LocalPlayer.UserId, "AvatarHeadShot", "100x100")
         janitor:Spawn(function()
@@ -5014,7 +4913,6 @@ function LazySunset:CreateWindow(opts)
         end)
     end
 
-    -- Right Content Area
     local contentArea = UI.Create("Frame", {
         Position = UDim2_fromOffset(sidebarWidth + 12, 0),
         Size = UDim2_new(1, -(sidebarWidth + 12), 1, 0),
@@ -5047,7 +4945,6 @@ function LazySunset:CreateWindow(opts)
     })
     win._pagesHolder = pagesHolder
 
-    -- Resize Grip (Bottom-Right Corner, strictly event-driven)
     local resizeGrip = UI.Create("TextButton", {
         AnchorPoint = Vector2_new(1, 1),
         Position = UDim2_new(1, -4, 1, -4),
@@ -5098,7 +4995,6 @@ function LazySunset:CreateWindow(opts)
         resizeGrip.Visible = false
     end
 
-    -- Initialize Overlay Subsystems
     InitNotifications(win)
     InitDialogAndLightbox(win)
     InitContextMenu(win)
@@ -5111,7 +5007,6 @@ function LazySunset:CreateWindow(opts)
     InitColorpickerPortal(win)
     InitCommandPalette(win)
 
-    -- Window Methods
     function win:Notify(nOpts)
         return CreateToastOnWindow(self, nOpts)
     end
@@ -5287,7 +5182,6 @@ function LazySunset:CreateWindow(opts)
         end
     end
 
-    -- Pre-index Themes in CommandPalette
     function win:_rebuildThemeCommands()
         for i = #self._commandIndex, 1, -1 do
             if self._commandIndex[i].kind == "Theme" then
@@ -5309,7 +5203,6 @@ function LazySunset:CreateWindow(opts)
     end
     win:_rebuildThemeCommands()
 
-    -- Quick Bind Dispatcher (Context Menu binds)
     function win:_setElementQuickBind(element, keyCode)
         if element._quickBindKey then
             local list = self._quickBinds[element._quickBindKey]
@@ -5357,7 +5250,6 @@ function LazySunset:CreateWindow(opts)
         end
     end)
 
-    -- Tab Selection & Favorites System
     local function createSidebarButton(title, iconName, layoutOrder, onClick)
         local btn = UI.Create("TextButton", {
             Size = UDim2_new(1, 0, 0, 36),
@@ -5391,7 +5283,6 @@ function LazySunset:CreateWindow(opts)
             end
         end)
 
-        -- Glowing vertical bar on the left edge (matching screenshot aesthetic + MD3)
         local activeBar = UI.Create("Frame", {
             AnchorPoint = Vector2_new(0, 0.5),
             Position = UDim2_new(0, 2, 0.5, 0),
@@ -5485,7 +5376,6 @@ function LazySunset:CreateWindow(opts)
         end
     end
 
-    -- Built-in Favorites Auto-Tab
     if opts.Favorites ~= false then
         local favPage = UI.Create("ScrollingFrame", {
             Size = UDim2_fromScale(1, 1),
@@ -5673,7 +5563,6 @@ function LazySunset:CreateWindow(opts)
         end
     end
 
-    -- CreateTab / Tab Builder (Supports SubTabs + Smart Tab Virtualization)
     local tabCounter = 0
     function win:CreateTab(tabOpts, legacyIcon)
         if type(tabOpts) == "string" then
@@ -5693,7 +5582,6 @@ function LazySunset:CreateWindow(opts)
             Parent = pagesHolder,
         })
 
-        -- SubTabs Segmented Bar (hidden unless :CreateSubTab is called)
         local subTabBar = UI.Create("ScrollingFrame", {
             Size = UDim2_new(1, 0, 0, 36),
             BackgroundTransparency = 1,
@@ -5775,7 +5663,6 @@ function LazySunset:CreateWindow(opts)
             subOpts = subOpts or {}
             local isFirstSub = (#self._subTabs == 0)
 
-            -- Switch tab layout to SubTabs mode on first SubTab
             if isFirstSub then
                 subTabBar.Visible = true
                 defaultScroll.Visible = false
@@ -5958,7 +5845,6 @@ function LazySunset:CreateWindow(opts)
     end
     win.Tab = win.CreateTab
 
-    -- OpenButton & ConfigManager & KeySystem
     if opts.OpenButton ~= false then
         win.OpenButton = InitOpenButton(win, type(opts.OpenButton) == "table" and opts.OpenButton or {})
     end
@@ -5983,15 +5869,10 @@ function LazySunset:CreateWindow(opts)
     return win
 end
 
---==============================================================================
--- [10] UI ELEMENTS (16 BASE + NEW ELEMENTS)
---==============================================================================
-
--- 1. Button (WindUI Card + Filled / Tonal / Outlined)
 function ContainerMixin:CreateButton(opts)
     opts = type(opts) == "table" and opts or { Title = tostring(opts) }
     local handle = RegisterElementHandle(self, opts, "Button", nil)
-    local variant = opts.Variant or "Tonal" -- Filled | Tonal | Outlined
+    local variant = opts.Variant or "Tonal"
     local hasCustomBtnLabel = opts.ButtonText ~= nil or opts.ButtonIcon ~= nil
     local rightReserve = hasCustomBtnLabel and 88 or 46
 
@@ -6099,13 +5980,12 @@ function ContainerMixin:CreateButton(opts)
     return handle
 end
 
--- 2. Toggle (MD3 Switch & Checkbox)
 function ContainerMixin:CreateToggle(opts)
     opts = opts or {}
     local defaultVal = opts.Value
     if defaultVal == nil then defaultVal = opts.CurrentValue end
     if defaultVal == nil then defaultVal = false end
-    local style = opts.Style or "Switch" -- Switch | Checkbox
+    local style = opts.Style or "Switch"
     local handle = RegisterElementHandle(self, opts, "Toggle", defaultVal == true)
 
     EnqueueMount(self, handle, function(parent, order)
@@ -6171,7 +6051,7 @@ function ContainerMixin:CreateToggle(opts)
             end)
             handle._syncUI = sync
         else
-            -- Sleek WindUI + MD3 Switch (44x24 track, crisp 16->18px thumb)
+
             local track = UI.Create("Frame", {
                 AnchorPoint = Vector2_new(1, 0.5),
                 Position = UDim2_new(1, 0, 0.5, 0),
@@ -6225,7 +6105,6 @@ function ContainerMixin:CreateToggle(opts)
     return handle
 end
 
--- 3. Slider (smooth track, editable numeric Box on right, Step/Float)
 function ContainerMixin:CreateSlider(opts)
     opts = opts or {}
     local range = opts.Range
@@ -6244,7 +6123,7 @@ function ContainerMixin:CreateSlider(opts)
         local clamped = math_clamp(v, minVal, maxVal)
         local stepped = minVal + math_round((clamped - minVal) / step) * step
         stepped = math_clamp(stepped, minVal, maxVal)
-        -- Clean float precision
+
         local decimals = step < 1 and math_max(1, math_ceil(-math_log10(step))) or 0
         if decimals > 0 then
             local mult = 10 ^ decimals
@@ -6400,7 +6279,6 @@ function ContainerMixin:CreateSlider(opts)
     return handle
 end
 
--- 4. Dropdown (Single & Multi-select, Search, Refresh, AllowNone, Portal)
 function ContainerMixin:CreateDropdown(opts)
     opts = opts or {}
     local optionsList = opts.Options or opts.Values or {}
@@ -6723,7 +6601,6 @@ function ContainerMixin:CreateDropdown(opts)
     return handle
 end
 
--- 5. Input (Single-line & Textarea, Filter/Numeric, Clear button, Icon)
 function ContainerMixin:CreateInput(opts)
     opts = opts or {}
     local defaultVal = opts.Value or opts.Default or ""
@@ -6868,11 +6745,10 @@ function ContainerMixin:CreateInput(opts)
     return handle
 end
 
--- 6. Keybind (Toggle / Hold / Always modes + conflict protection)
 function ContainerMixin:CreateKeybind(opts)
     opts = opts or {}
     local rawKey = ResolveKeyCode(opts.Value or opts.CurrentKeybind or opts.Key, Enum.KeyCode.F)
-    local keyMode = opts.Mode or "Toggle" -- Toggle | Hold | Always
+    local keyMode = opts.Mode or "Toggle"
     local handle = RegisterElementHandle(self, opts, "Keybind", rawKey)
     local baseSet = handle.Set
     function handle:Set(val, silent)
@@ -6912,7 +6788,6 @@ function ContainerMixin:CreateKeybind(opts)
 
     table_insert(win._registeredKeybinds, handle)
 
-    -- Always-active key listener registered on window Janitor
     win._janitor:Connect(UserInputService.InputBegan, function(inp, gp)
         if gp or handle.Locked or handle._listening then return end
         if inp.UserInputType == Enum.UserInputType.Keyboard and inp.KeyCode == handle.Value then
@@ -7121,7 +6996,6 @@ function ContainerMixin:CreateKeybind(opts)
     return handle
 end
 
--- 7. Colorpicker (HSV Square + Hue + Alpha + Hex/RGB Inputs)
 function ContainerMixin:CreateColorpicker(opts)
     opts = opts or {}
     local defaultColor = opts.Value or opts.Color or Color3_fromRGB(255, 123, 84)
@@ -7211,7 +7085,6 @@ function ContainerMixin:CreateColorpicker(opts)
 
             local h, s, v = handle.Value:ToHSV()
 
-            -- SV Square
             local svBox = UI.Create("TextButton", {
                 Size = UDim2_new(1, -28, 0, 145),
                 BackgroundColor3 = Color3_fromHSV(h, 1, 1),
@@ -7262,7 +7135,6 @@ function ContainerMixin:CreateColorpicker(opts)
             UI.Corner(svKnob, 6)
             UI.Stroke(svKnob, Color3_fromRGB(255, 255, 255), 2, 0)
 
-            -- Hue Bar
             local hueBar = UI.Create("TextButton", {
                 AnchorPoint = Vector2_new(1, 0),
                 Position = UDim2_fromScale(1, 0),
@@ -7297,7 +7169,6 @@ function ContainerMixin:CreateColorpicker(opts)
             })
             UI.Corner(hueKnob, 2)
 
-            -- Alpha Bar
             local alphaBar = UI.Create("TextButton", {
                 Position = UDim2_fromOffset(0, 155),
                 Size = UDim2_new(1, 0, 0, 14),
@@ -7322,7 +7193,6 @@ function ContainerMixin:CreateColorpicker(opts)
             })
             UI.Corner(alphaKnob, 7)
 
-            -- Hex & RGB Inputs
             local hexBox = UI.Create("TextBox", {
                 Position = UDim2_fromOffset(0, 180),
                 Size = UDim2_new(0.48, -4, 0, 28),
@@ -7380,7 +7250,6 @@ function ContainerMixin:CreateColorpicker(opts)
                 end)
             end)
 
-            -- Quick Color Presets Row
             local presetRow = UI.Create("Frame", {
                 Position = UDim2_fromOffset(0, 248),
                 Size = UDim2_new(1, 0, 0, 28),
@@ -7498,7 +7367,6 @@ function ContainerMixin:CreateColorpicker(opts)
     return handle
 end
 
--- 8. Paragraph (Title, Desc, Optional Image & Inline Buttons)
 function ContainerMixin:CreateParagraph(opts)
     opts = opts or {}
     local handle = RegisterElementHandle(self, opts, "Paragraph", nil)
@@ -7562,7 +7430,6 @@ function ContainerMixin:CreateParagraph(opts)
     return handle
 end
 
--- 9. Section (header + delegates child element methods to parent container!)
 function ContainerMixin:CreateSection(opts)
     if type(opts) == "string" then
         opts = { Title = opts }
@@ -7625,7 +7492,6 @@ function ContainerMixin:CreateSection(opts)
         handle._root = row
     end)
 
-    -- Allow calling Section:CreateToggle(...) etc. seamlessly
     for k, fn in pairs(ContainerMixin) do
         if type(fn) == "function" and not handle[k] then
             handle[k] = function(_, ...)
@@ -7636,7 +7502,6 @@ function ContainerMixin:CreateSection(opts)
     return handle
 end
 
--- 10. Group (Row / Column container for placing elements side-by-side)
 function ContainerMixin:CreateGroup(opts)
     opts = opts or {}
     local direction = (opts.Direction == "Column") and "Column" or "Row"
@@ -7707,7 +7572,6 @@ function ContainerMixin:CreateGroup(opts)
     return group
 end
 
--- 11. Code (Monospace block + Copy button)
 function ContainerMixin:CreateCode(opts)
     opts = type(opts) == "table" and opts or { Code = tostring(opts) }
     local handle = RegisterElementHandle(self, opts, "Code", opts.Code or opts.Content or "")
@@ -7822,7 +7686,6 @@ function ContainerMixin:CreateCode(opts)
     return handle
 end
 
--- 12. Stat (Compact metric card)
 function ContainerMixin:CreateStat(opts)
     opts = opts or {}
     local handle = RegisterElementHandle(self, opts, "Stat", opts.Value or "0")
@@ -7899,7 +7762,6 @@ function ContainerMixin:CreateStat(opts)
     return handle
 end
 
--- 13. ProgressBar
 function ContainerMixin:CreateProgressBar(opts)
     opts = opts or {}
     local maxVal = opts.Max or 100
@@ -7980,7 +7842,6 @@ function ContainerMixin:CreateProgressBar(opts)
     return handle
 end
 
--- 14. Console (Ring-buffer scrollable log viewer)
 function ContainerMixin:CreateConsole(opts)
     opts = opts or {}
     local maxLines = opts.MaxLines or 120
@@ -8143,7 +8004,6 @@ function ContainerMixin:CreateConsole(opts)
     return handle
 end
 
--- 15. Divider
 function ContainerMixin:CreateDivider(opts)
     local text = type(opts) == "string" and opts or (type(opts) == "table" and opts.Title or nil)
     local handle = { Type = "Divider", _mounted = false }
@@ -8185,7 +8045,6 @@ function ContainerMixin:CreateDivider(opts)
     return handle
 end
 
--- 16. Space
 function ContainerMixin:CreateSpace(opts)
     local height = type(opts) == "number" and opts or (type(opts) == "table" and (opts.Height or opts.Size) or 10)
     local handle = { Type = "Space", _mounted = false }
@@ -8201,12 +8060,6 @@ function ContainerMixin:CreateSpace(opts)
     return handle
 end
 
---==============================================================================
--- NEW MD3 ELEMENTS (ImageCard, RangeSlider, ChipGroup, Stepper, PlayerPicker,
--- Accordion, Callout, LiveGraph, KeyValueTable, ImageCarousel)
---==============================================================================
-
--- 17. ImageCard (rbxassetid / numeric / rbxthumb / URL + AspectRatio + Fit/Crop + Lightbox)
 function ContainerMixin:CreateImageCard(opts)
     opts = opts or {}
     local handle = RegisterElementHandle(self, opts, "ImageCard", opts.Image or "")
@@ -8321,7 +8174,6 @@ function ContainerMixin:CreateImageCard(opts)
     return handle
 end
 
--- 18. RangeSlider (Dual-handle Min-Max on single track)
 function ContainerMixin:CreateRangeSlider(opts)
     opts = opts or {}
     local minVal = opts.Min or 0
@@ -8483,7 +8335,6 @@ function ContainerMixin:CreateRangeSlider(opts)
     return handle
 end
 
--- 19. ChipGroup (Choice single / Filter multi MD3 chips with auto-wrap)
 function ContainerMixin:CreateChipGroup(opts)
     opts = opts or {}
     local chipsList = opts.Options or opts.Chips or {}
@@ -8658,7 +8509,6 @@ function ContainerMixin:CreateChipGroup(opts)
     return handle
 end
 
--- 20. Stepper (- / value / + with hold acceleration, zero idle loops)
 function ContainerMixin:CreateStepper(opts)
     opts = opts or {}
     local minVal = opts.Min or 0
@@ -8767,7 +8617,6 @@ function ContainerMixin:CreateStepper(opts)
     return handle
 end
 
--- 21. PlayerPicker (Compact Dropdown with avatars, search & live distance while open)
 function ContainerMixin:CreatePlayerPicker(opts)
     opts = opts or {}
     local multi = opts.Multi == true
@@ -9080,7 +8929,6 @@ function ContainerMixin:CreatePlayerPicker(opts)
     return handle
 end
 
--- 22. Accordion (Smoothly collapsible container with lazy mounting)
 function ContainerMixin:CreateAccordion(opts)
     opts = opts or {}
     local expanded = opts.Expanded == true
@@ -9168,10 +9016,9 @@ function ContainerMixin:CreateAccordion(opts)
     return acc
 end
 
--- 23. Callout (Info / Success / Warning / Error semantic banner)
 function ContainerMixin:CreateCallout(opts)
     opts = opts or {}
-    local cType = opts.Type or "Info" -- Info | Success | Warning | Error
+    local cType = opts.Type or "Info"
     local token = (cType == "Success" and "Success") or (cType == "Warning" and "Warning") or (cType == "Error" and "Error") or "Primary"
     local icon = opts.Icon or ((cType == "Success" and "check") or (cType == "Warning" and "alert-triangle") or (cType == "Error" and "x") or "info")
     local handle = RegisterElementHandle(self, opts, "Callout", nil)
@@ -9262,7 +9109,6 @@ function ContainerMixin:CreateCallout(opts)
     return handle
 end
 
--- 24. LiveGraph (MD3 Gradient Sparkline with Gridlines + Min/Avg/Max/Cur badges)
 function ContainerMixin:CreateLiveGraph(opts)
     opts = opts or {}
     local maxPoints = math_clamp(opts.MaxPoints or 32, 8, 64)
@@ -9344,7 +9190,6 @@ function ContainerMixin:CreateLiveGraph(opts)
         BindTheme(self._win, graphBg, { BackgroundColor3 = "SurfaceContainerLow" })
         BindTheme(self._win, gStroke, { Color = "OutlineVariant" })
 
-        -- Subtle horizontal reference gridlines (25%, 50%, 75%)
         for _, yPct in ipairs({ 0.25, 0.5, 0.75 }) do
             local line = UI.Create("Frame", {
                 Position = UDim2_fromScale(0, yPct),
@@ -9365,7 +9210,6 @@ function ContainerMixin:CreateLiveGraph(opts)
             Parent = graphBg,
         })
 
-        -- Pre-allocate pooled line segments + point dots (zero GC churn!)
         local segments = {}
         local dots = {}
         for i = 1, maxPoints - 1 do
@@ -9488,7 +9332,6 @@ function ContainerMixin:CreateLiveGraph(opts)
     return handle
 end
 
--- 25. KeyValueTable (Key - Value rows with click-to-copy)
 function ContainerMixin:CreateKeyValueTable(opts)
     opts = opts or {}
     local rows = opts.Rows or {}
@@ -9600,7 +9443,6 @@ function ContainerMixin:CreateKeyValueTable(opts)
     return handle
 end
 
--- 26. ImageCarousel (Gallery with Fit default, custom Size/Height, arrows, dots & Lightbox)
 function ContainerMixin:CreateImageCarousel(opts)
     opts = opts or {}
     local images = opts.Images or {}
@@ -9785,7 +9627,6 @@ function ContainerMixin:CreateImageCarousel(opts)
     return handle
 end
 
--- 28. MP3 / Music Player (Circular Spectrum Visualizer + Scrubber + Playlist + Bongo Mascot)
 function ContainerMixin:CreateMusicPlayer(opts)
     opts = opts or {}
     local tracks = type(opts.Tracks) == "table" and opts.Tracks or {
@@ -9888,7 +9729,6 @@ function ContainerMixin:CreateMusicPlayer(opts)
         })
         UI.List(rootStack, Enum.FillDirection.Vertical, 8)
 
-        -- Main 2-column Spotify-style player stage
         local stage = UI.Create("Frame", {
             Size = UDim2_new(1, 0, 0, 148),
             BackgroundTransparency = 1,
@@ -9897,7 +9737,6 @@ function ContainerMixin:CreateMusicPlayer(opts)
             Parent = rootStack,
         })
 
-        -- Left: Circular Cover + 36-bar Radial Spectrum Visualizer
         local vizBox = UI.Create("Frame", {
             AnchorPoint = Vector2_new(0, 0.5),
             Position = UDim2_new(0, 2, 0.5, 0),
@@ -9941,7 +9780,6 @@ function ContainerMixin:CreateMusicPlayer(opts)
         })
         UI.Corner(coverImg, 99)
 
-        -- Pooled radial visualizer bars (36 bars, zero per-frame allocations)
         local BAR_COUNT = 36
         local bars = {}
         local radius = 40
@@ -9965,7 +9803,6 @@ function ContainerMixin:CreateMusicPlayer(opts)
             bars[i] = bar
         end
 
-        -- Right: Full-width Spotify Controls + Scrubber + Volume Slider
         local centerCol = UI.Create("Frame", {
             Position = UDim2_fromOffset(134, 2),
             Size = UDim2_new(1, -138, 1, -4),
@@ -9974,7 +9811,6 @@ function ContainerMixin:CreateMusicPlayer(opts)
             Parent = stage,
         })
 
-        -- Header: Track Title/Artist on left + Playlist button & Status badge on right
         local headerRow = UI.Create("Frame", {
             Size = UDim2_new(1, 0, 0, 36),
             BackgroundTransparency = 1,
@@ -10076,7 +9912,6 @@ function ContainerMixin:CreateMusicPlayer(opts)
         BindTheme(win, listIc, { ImageColor3 = "OnSurfaceVariant" })
         Icons.Apply(listIc, "list")
 
-        -- Playback Controls Row (Shuffle, Prev, Play/Pause, Next, Repeat)
         local ctrlRow = UI.Create("Frame", {
             Position = UDim2_fromOffset(0, 40),
             Size = UDim2_new(1, 0, 0, 40),
@@ -10144,7 +9979,6 @@ function ContainerMixin:CreateMusicPlayer(opts)
         prevIc.ImageColor3 = win.Theme.OnSurface
         nextIc.ImageColor3 = win.Theme.OnSurface
 
-        -- Spotify Inline Scrubber Bar (0:00  [====●----]  2:14)
         local scrubRow = UI.Create("Frame", {
             Position = UDim2_fromOffset(0, 86),
             Size = UDim2_new(1, 0, 0, 22),
@@ -10225,7 +10059,6 @@ function ContainerMixin:CreateMusicPlayer(opts)
             TweenManager.Play(scrubThumb, Tweens.Fast, { Size = UDim2_fromOffset(10, 10) }, "scrub_knob")
         end)
 
-        -- Bottom Row: Spotify Volume Slider (Mute button + Smooth Slider + Percentage)
         local volRow = UI.Create("Frame", {
             Position = UDim2_fromOffset(0, 114),
             Size = UDim2_new(1, 0, 0, 26),
@@ -10316,7 +10149,6 @@ function ContainerMixin:CreateMusicPlayer(opts)
         })
         BindTheme(win, volPctLbl, { TextColor3 = "OnSurfaceVariant" })
 
-        -- Collapsible Spotify Queue Drawer inside the card
         local playlistFrame = UI.Create("Frame", {
             Size = UDim2_new(1, 0, 0, 0),
             AutomaticSize = Enum.AutomaticSize.Y,
@@ -10600,7 +10432,6 @@ function ContainerMixin:CreateMusicPlayer(opts)
             return self
         end
 
-        -- Controls Wiring
         playBtn.MouseButton1Click:Connect(function()
             if handle.Locked then return end
             handle:Toggle()
@@ -10652,7 +10483,6 @@ function ContainerMixin:CreateMusicPlayer(opts)
             end
         end)
 
-        -- Volume Slider Drag & Click
         local volDragging = false
         local function setVolFromX(px)
             local w = volTrack.AbsoluteSize.X
@@ -10678,7 +10508,6 @@ function ContainerMixin:CreateMusicPlayer(opts)
             end
         end))
 
-        -- Scrubber Drag & Click
         local scrubbing = false
         local function scrubFromX(px)
             local w = scrubTrack.AbsoluteSize.X
@@ -10706,7 +10535,6 @@ function ContainerMixin:CreateMusicPlayer(opts)
             end
         end))
 
-        -- Throttled 30Hz Beat-Reactive Visualizer & Playback Loop (sleeps at 0% CPU when paused or hidden)
         local vizAccum, timeAccum, phase, avgLoud, smoothBeat = 0, 0, 0, 60, 0
         win._janitor:Add(RunService.Heartbeat:Connect(function(dt)
             if win._destroyed or not handle.Playing or not card.Visible or not win.Visible then
@@ -10781,103 +10609,6 @@ function ContainerMixin:CreateMusicPlayer(opts)
     return handle
 end
 
---==============================================================================
--- [11] NEW EXTENDED ELEMENTS (Datepicker, Link, Rating, Quote, Tooltips, Toast,
---      MP4 VideoPlayer, TreeView, Spreadsheet Table, Spinner)
---==============================================================================
-
-AttachHoverTooltip = function(win, target, getText)
-    if not win or not target then return end
-    local showThread = nil
-    local tipFrame = nil
-
-    local function hideTip()
-        if showThread then
-            pcall(task_cancel, showThread)
-            showThread = nil
-        end
-        if tipFrame and tipFrame.Parent then
-            local f = tipFrame
-            tipFrame = nil
-            TweenManager.Play(f, Tweens.Instant, { BackgroundTransparency = 1 }, "tip_fade")
-            task_delay(0.1, function()
-                if f and f.Parent then f:Destroy() end
-            end)
-        end
-    end
-
-    target.MouseEnter:Connect(function()
-        local txt = type(getText) == "function" and getText() or tostring(getText or "")
-        if txt == "" or win._destroyed then return end
-        hideTip()
-        showThread = task_delay(0.22, function()
-            showThread = nil
-            if win._destroyed or not target.Parent or not win.ScreenGui then return end
-            local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2_new(1280, 720)
-            local mPos = UserInputService:GetMouseLocation()
-            local tip = UI.Create("Frame", {
-                Position = UDim2_fromOffset(math_clamp(mPos.X + 14, 10, vp.X - 280), math_clamp(mPos.Y - 42, 10, vp.Y - 64)),
-                Size = UDim2_fromOffset(0, 34),
-                AutomaticSize = Enum.AutomaticSize.X,
-                ZIndex = 195,
-                Parent = win.ScreenGui,
-            })
-            UI.Corner(tip, 10)
-            UI.Padding(tip, 6, 12, 6, 8)
-            local st = UI.Stroke(tip, nil, 1, 0.25)
-            BindTheme(win, tip, { BackgroundColor3 = "SurfaceContainerHigh" })
-            BindTheme(win, st, { Color = "Primary" })
-
-            local row = UI.Create("Frame", {
-                Size = UDim2_fromOffset(0, 22),
-                AutomaticSize = Enum.AutomaticSize.X,
-                BackgroundTransparency = 1,
-                ZIndex = 196,
-                Parent = tip,
-            })
-            UI.List(row, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-
-            local icWrap = UI.Create("Frame", {
-                Size = UDim2_fromOffset(20, 20),
-                ZIndex = 196,
-                Parent = row,
-            })
-            UI.Corner(icWrap, 99)
-            BindTheme(win, icWrap, { BackgroundColor3 = "PrimaryContainer" })
-            local ic = UI.Create("ImageLabel", {
-                AnchorPoint = Vector2_new(0.5, 0.5),
-                Position = UDim2_fromScale(0.5, 0.5),
-                Size = UDim2_fromOffset(12, 12),
-                BackgroundTransparency = 1,
-                ZIndex = 197,
-                Parent = icWrap,
-            })
-            BindTheme(win, ic, { ImageColor3 = "Primary" })
-            Icons.Apply(ic, "info")
-
-            local lbl = UI.Create("TextLabel", {
-                Size = UDim2_fromOffset(0, 20),
-                AutomaticSize = Enum.AutomaticSize.X,
-                BackgroundTransparency = 1,
-                Font = win.FontMedium,
-                Text = txt,
-                TextSize = 11,
-                ZIndex = 197,
-                Parent = row,
-            })
-            BindTheme(win, lbl, { TextColor3 = "OnSurface" })
-
-            local tScale = UI.Create("UIScale", { Scale = 0.9, Parent = tip })
-            TweenManager.Play(tScale, Tweens.Expressive, { Scale = 1 }, "tip_in")
-            tipFrame = tip
-        end)
-    end)
-
-    target.MouseLeave:Connect(hideTip)
-    target.Destroying:Connect(hideTip)
-end
-
--- 29. Datepicker (Calendar Portal + Month Switcher + Today Shortcut)
 function ContainerMixin:CreateDatepicker(opts)
     opts = opts or {}
     local now = os.date("*t")
@@ -11136,7 +10867,6 @@ function ContainerMixin:CreateDatepicker(opts)
     return handle
 end
 
--- 30. Link (Clickable URL Card with Copy & Open Icon Buttons)
 function ContainerMixin:CreateLink(opts)
     opts = opts or {}
     local url = opts.Url or opts.URL or opts.Link or "https://github.com/JustASocial/lazy-sunset"
@@ -11213,7 +10943,6 @@ function ContainerMixin:CreateLink(opts)
     return handle
 end
 
--- 31. Rating (Interactive Star Rating with Pill Tiles, Hover Preview & Bounce Animation)
 function ContainerMixin:CreateRating(opts)
     opts = opts or {}
     local maxStars = math_clamp(opts.Max or 5, 3, 10)
@@ -11316,7 +11045,6 @@ function ContainerMixin:CreateRating(opts)
     return handle
 end
 
--- 32. Quote (Accent-Bar Quote Card with Author & Copy Icon)
 function ContainerMixin:CreateQuote(opts)
     opts = opts or {}
     local quoteText = opts.Quote or opts.Text or opts.Content or "Simplicity is the ultimate sophistication."
@@ -11417,74 +11145,6 @@ function ContainerMixin:CreateQuote(opts)
     return handle
 end
 
--- 33. Tooltip Element + Universal Hover Tooltip Binder
-function ContainerMixin:CreateTooltip(opts)
-    opts = opts or {}
-    opts.Icon = opts.Icon or "info"
-    local tipText = opts.Tooltip or opts.Content or opts.Desc or "Hover tooltip preview"
-    local handle = RegisterElementHandle(self, opts, "Tooltip", tipText)
-    handle.Tooltip = tipText
-    local win = self._win
-
-    EnqueueMount(self, handle, function(parent, order)
-        local card = BuildElementCard(self, handle, nil)
-        card.LayoutOrder = order
-        CreateTitleDescBlock(win, card, handle, 92)
-
-        local badge = UI.Create("Frame", {
-            AnchorPoint = Vector2_new(1, 0.5),
-            Position = UDim2_new(1, 0, 0.5, 0),
-            Size = UDim2_fromOffset(0, 26),
-            AutomaticSize = Enum.AutomaticSize.X,
-            ZIndex = 13,
-            Parent = card,
-        })
-        UI.Corner(badge, 99)
-        UI.Padding(badge, 0, 10, 0, 8)
-        local bStroke = UI.Stroke(badge, nil, 1, 0.45)
-        BindTheme(win, badge, { BackgroundColor3 = "SurfaceContainerHigh" })
-        BindTheme(win, bStroke, { Color = "OutlineVariant" })
-
-        local row = UI.Create("Frame", {
-            Size = UDim2_fromOffset(0, 26),
-            AutomaticSize = Enum.AutomaticSize.X,
-            BackgroundTransparency = 1,
-            ZIndex = 14,
-            Parent = badge,
-        })
-        UI.List(row, Enum.FillDirection.Horizontal, 5, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
-        local ic = UI.Create("ImageLabel", {
-            Size = UDim2_fromOffset(13, 13),
-            BackgroundTransparency = 1,
-            ZIndex = 14,
-            Parent = row,
-        })
-        BindTheme(win, ic, { ImageColor3 = "Primary" })
-        Icons.Apply(ic, "info")
-        local bLbl = UI.Create("TextLabel", {
-            Size = UDim2_fromOffset(0, 26),
-            AutomaticSize = Enum.AutomaticSize.X,
-            BackgroundTransparency = 1,
-            Font = win.FontSemibold,
-            Text = "Hover",
-            TextSize = 11,
-            ZIndex = 14,
-            Parent = row,
-        })
-        BindTheme(win, bLbl, { TextColor3 = "OnSurface" })
-
-        card.MouseEnter:Connect(function()
-            TweenManager.Play(bStroke, Tweens.Instant, { Color = win.Theme.Primary, Transparency = 0.15 }, "tp_bdg")
-        end)
-        card.MouseLeave:Connect(function()
-            TweenManager.Play(bStroke, Tweens.Instant, { Color = win.Theme.OutlineVariant, Transparency = 0.45 }, "tp_bdg")
-        end)
-    end)
-
-    return handle
-end
-
--- 34. Toast Trigger Element (Triggers Styled Toast Notifications)
 function ContainerMixin:CreateToast(opts)
     opts = opts or {}
     opts.Icon = opts.Icon or "bell"
@@ -11543,15 +11203,33 @@ function ContainerMixin:CreateToast(opts)
     return handle
 end
 
--- 35. MP4 / Video Player (VideoFrame + Play/Pause, Scrubber, Volume, Loop)
 function ContainerMixin:CreateVideoPlayer(opts)
     opts = opts or {}
-    local videoSrc = opts.Video or opts.Url or opts.Source or ""
-    local handle = RegisterElementHandle(self, opts, "VideoPlayer", videoSrc)
+    local videos = type(opts.Videos) == "table" and opts.Videos or {
+        { Title = opts.Title or "Video Clip", Video = opts.Video or opts.Url or opts.Source or "" },
+    }
+    local handle = RegisterElementHandle(self, opts, "VideoPlayer", 1)
+    handle.Videos = videos
+    handle.CurrentIndex = math_clamp(opts.StartIndex or 1, 1, math_max(1, #videos))
     handle.Playing = opts.AutoPlay == true
     handle.Loop = opts.Looped ~= false
-    handle.Volume = math_clamp(opts.Volume or 0.7, 0, 1)
+    handle.Volume = math_clamp(opts.Volume or 0.75, 0, 1)
+    handle.Speed = opts.Speed or 1
     local win = self._win
+
+    local function fmtVidTime(sec)
+        sec = math_max(0, math_floor(tonumber(sec) or 0))
+        return string_format("%d:%02d", math_floor(sec / 60), sec % 60)
+    end
+
+    local function resolveVid(raw)
+        if not raw or raw == "" then return "" end
+        if type(raw) == "number" then return "rbxassetid://" .. tostring(raw) end
+        if Env.GetCustomAsset and (string_find(raw, "http") or string_find(raw, "%.mp4") or string_find(raw, "%.webm")) then
+            return Env.GetCustomAsset(raw) or raw
+        end
+        return raw
+    end
 
     EnqueueMount(self, handle, function(parent, order)
         local card = BuildElementCard(self, handle, nil)
@@ -11568,13 +11246,13 @@ function ContainerMixin:CreateVideoPlayer(opts)
         CreateTitleDescBlock(win, stack, handle, 0)
 
         local viewport = UI.Create("Frame", {
-            Size = UDim2_new(1, 0, 0, opts.Height or 172),
+            Size = UDim2_new(1, 0, 0, opts.Height or 180),
             ClipsDescendants = true,
             ZIndex = 12,
             Parent = stack,
         })
         UI.Corner(viewport, 10)
-        local vpStroke = UI.Stroke(viewport, nil, 1, 0.45)
+        local vpStroke = UI.Stroke(viewport, nil, 1, 0.35)
         BindTheme(win, viewport, { BackgroundColor3 = "SurfaceContainerLow" })
         BindTheme(win, vpStroke, { Color = "OutlineVariant" })
 
@@ -11587,25 +11265,147 @@ function ContainerMixin:CreateVideoPlayer(opts)
             ZIndex = 12,
             Parent = viewport,
         })
-        if videoSrc ~= "" then
-            vf.Video = Env.GetCustomAsset and (Env.GetCustomAsset(videoSrc) or videoSrc) or videoSrc
-        end
+        pcall(function() vf.PlaybackSpeed = handle.Speed end)
 
-        local emptyHint = UI.Create("TextLabel", {
-            AnchorPoint = Vector2_new(0.5, 0.5),
-            Position = UDim2_fromScale(0.5, 0.5),
-            Size = UDim2_new(1, -24, 0, 24),
-            BackgroundTransparency = 1,
-            Font = win.FontMedium,
-            Text = videoSrc == "" and "MP4 VideoFrame Ready (Pass Video = 'rbxassetid://...')" or "",
-            TextSize = 11,
-            Visible = (videoSrc == ""),
+        local topOvr = UI.Create("Frame", {
+            Size = UDim2_new(1, 0, 0, 32),
+            BackgroundTransparency = 0.35,
+            BorderSizePixel = 0,
             ZIndex = 13,
             Parent = viewport,
         })
-        BindTheme(win, emptyHint, { TextColor3 = "OnSurfaceVariant" })
+        BindTheme(win, topOvr, { BackgroundColor3 = "Surface" })
+        UI.Padding(topOvr, 0, 10, 0, 10)
 
-        -- Bottom Control Bar
+        local vidTitleLbl = UI.Create("TextLabel", {
+            Size = UDim2_new(1, -54, 1, 0),
+            BackgroundTransparency = 1,
+            Font = win.FontSemibold,
+            Text = "",
+            TextSize = 12,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+            ZIndex = 14,
+            Parent = topOvr,
+        })
+        BindTheme(win, vidTitleLbl, { TextColor3 = "OnSurface" })
+
+        local vidIdxLbl = UI.Create("TextLabel", {
+            AnchorPoint = Vector2_new(1, 0),
+            Position = UDim2_fromScale(1, 0),
+            Size = UDim2_fromOffset(48, 32),
+            BackgroundTransparency = 1,
+            Font = Enum.Font.Code,
+            Text = "1/1",
+            TextSize = 11,
+            TextXAlignment = Enum.TextXAlignment.Right,
+            ZIndex = 14,
+            Parent = topOvr,
+        })
+        BindTheme(win, vidIdxLbl, { TextColor3 = "OnSurfaceVariant" })
+
+        local vidHit = UI.Create("TextButton", {
+            Size = UDim2_fromScale(1, 1),
+            BackgroundTransparency = 1,
+            Text = "",
+            ZIndex = 13,
+            Parent = viewport,
+        })
+
+        local centerBtn = UI.Create("TextButton", {
+            AnchorPoint = Vector2_new(0.5, 0.5),
+            Position = UDim2_fromScale(0.5, 0.5),
+            Size = UDim2_fromOffset(48, 48),
+            AutoButtonColor = false,
+            BackgroundTransparency = 0.15,
+            Text = "",
+            ZIndex = 14,
+            Parent = viewport,
+        })
+        UI.Corner(centerBtn, 99)
+        local cStroke = UI.Stroke(centerBtn, nil, 1.5, 0.2)
+        BindTheme(win, centerBtn, { BackgroundColor3 = "SurfaceContainerHigh" })
+        BindTheme(win, cStroke, { Color = "Primary" })
+        local centerScale = UI.Create("UIScale", { Scale = 1, Parent = centerBtn })
+        local centerIc = UI.Create("ImageLabel", {
+            AnchorPoint = Vector2_new(0.5, 0.5),
+            Position = UDim2_fromScale(0.5, 0.5),
+            Size = UDim2_fromOffset(22, 22),
+            BackgroundTransparency = 1,
+            ZIndex = 15,
+            Parent = centerBtn,
+        })
+        BindTheme(win, centerIc, { ImageColor3 = "Primary" })
+
+        local seekRow = UI.Create("Frame", {
+            Size = UDim2_new(1, 0, 0, 20),
+            BackgroundTransparency = 1,
+            ZIndex = 13,
+            Parent = stack,
+        })
+        local curLbl = UI.Create("TextLabel", {
+            Size = UDim2_fromOffset(34, 20),
+            BackgroundTransparency = 1,
+            Font = Enum.Font.Code,
+            Text = "0:00",
+            TextSize = 10,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 13,
+            Parent = seekRow,
+        })
+        BindTheme(win, curLbl, { TextColor3 = "OnSurfaceVariant" })
+
+        local durLbl = UI.Create("TextLabel", {
+            AnchorPoint = Vector2_new(1, 0),
+            Position = UDim2_fromScale(1, 0),
+            Size = UDim2_fromOffset(34, 20),
+            BackgroundTransparency = 1,
+            Font = Enum.Font.Code,
+            Text = "0:00",
+            TextSize = 10,
+            TextXAlignment = Enum.TextXAlignment.Right,
+            ZIndex = 13,
+            Parent = seekRow,
+        })
+        BindTheme(win, durLbl, { TextColor3 = "OnSurfaceVariant" })
+
+        local progHit = UI.Create("TextButton", {
+            Position = UDim2_fromOffset(38, 0),
+            Size = UDim2_new(1, -76, 1, 0),
+            BackgroundTransparency = 1,
+            Text = "",
+            ZIndex = 14,
+            Parent = seekRow,
+        })
+        local progTrack = UI.Create("Frame", {
+            AnchorPoint = Vector2_new(0, 0.5),
+            Position = UDim2_new(0, 0, 0.5, 0),
+            Size = UDim2_new(1, 0, 0, 4),
+            BorderSizePixel = 0,
+            ZIndex = 14,
+            Parent = progHit,
+        })
+        UI.Corner(progTrack, 3)
+        BindTheme(win, progTrack, { BackgroundColor3 = "SurfaceContainerHigh" })
+        local progFill = UI.Create("Frame", {
+            Size = UDim2_fromScale(0, 1),
+            BorderSizePixel = 0,
+            ZIndex = 15,
+            Parent = progTrack,
+        })
+        UI.Corner(progFill, 3)
+        BindTheme(win, progFill, { BackgroundColor3 = "Primary" })
+        local progKnob = UI.Create("Frame", {
+            AnchorPoint = Vector2_new(0.5, 0.5),
+            Position = UDim2_fromScale(0, 0.5),
+            Size = UDim2_fromOffset(10, 10),
+            BorderSizePixel = 0,
+            ZIndex = 16,
+            Parent = progTrack,
+        })
+        UI.Corner(progKnob, 99)
+        BindTheme(win, progKnob, { BackgroundColor3 = "OnSurface" })
+
         local ctrlBar = UI.Create("Frame", {
             Size = UDim2_new(1, 0, 0, 30),
             BackgroundTransparency = 1,
@@ -11613,15 +11413,21 @@ function ContainerMixin:CreateVideoPlayer(opts)
             Parent = stack,
         })
 
-        local function makeVBtn(posX, iconName, isPrimary)
+        local leftCtrls = UI.Create("Frame", {
+            Size = UDim2_new(1, -124, 1, 0),
+            BackgroundTransparency = 1,
+            ZIndex = 13,
+            Parent = ctrlBar,
+        })
+        UI.List(leftCtrls, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+
+        local function makeVBtn(parentFrame, iconName, isPrimary)
             local b = UI.Create("TextButton", {
-                AnchorPoint = Vector2_new(0, 0.5),
-                Position = UDim2_new(0, posX, 0.5, 0),
                 Size = UDim2_fromOffset(28, 28),
                 AutoButtonColor = false,
                 Text = "",
                 ZIndex = 14,
-                Parent = ctrlBar,
+                Parent = parentFrame,
             })
             UI.Corner(b, 8)
             BindTheme(win, b, { BackgroundColor3 = isPrimary and "Primary" or "SurfaceContainerHigh" })
@@ -11638,127 +11444,369 @@ function ContainerMixin:CreateVideoPlayer(opts)
             return b, ic
         end
 
-        local playBtn, playIc = makeVBtn(0, handle.Playing and "pause" or "play", true)
-        local muteBtn, muteIc = makeVBtn(34, handle.Volume > 0 and "volume-2" or "volume-x", false)
+        local prevBtn = makeVBtn(leftCtrls, "skip-back", false)
+        local playBtn, playIc = makeVBtn(leftCtrls, handle.Playing and "pause" or "play", true)
+        local nextBtn = makeVBtn(leftCtrls, "skip-forward", false)
+        local muteBtn, muteIc = makeVBtn(leftCtrls, handle.Volume > 0 and "volume-2" or "volume-x", false)
 
-        local progHit = UI.Create("TextButton", {
-            Position = UDim2_fromOffset(70, 5),
-            Size = UDim2_new(1, -106, 0, 20),
+        local volHit = UI.Create("TextButton", {
+            Size = UDim2_fromOffset(66, 24),
             BackgroundTransparency = 1,
             Text = "",
             ZIndex = 14,
-            Parent = ctrlBar,
+            Parent = leftCtrls,
         })
-        local progTrack = UI.Create("Frame", {
+        local volTrack = UI.Create("Frame", {
             AnchorPoint = Vector2_new(0, 0.5),
             Position = UDim2_new(0, 0, 0.5, 0),
-            Size = UDim2_new(1, 0, 0, 5),
+            Size = UDim2_new(1, 0, 0, 4),
             BorderSizePixel = 0,
             ZIndex = 14,
-            Parent = progHit,
+            Parent = volHit,
         })
-        UI.Corner(progTrack, 3)
-        BindTheme(win, progTrack, { BackgroundColor3 = "SurfaceContainerHigh" })
-        local progFill = UI.Create("Frame", {
-            Size = UDim2_fromScale(0, 1),
+        UI.Corner(volTrack, 3)
+        BindTheme(win, volTrack, { BackgroundColor3 = "SurfaceContainerHigh" })
+        local volFill = UI.Create("Frame", {
+            Size = UDim2_fromScale(handle.Volume, 1),
             BorderSizePixel = 0,
             ZIndex = 15,
-            Parent = progTrack,
+            Parent = volTrack,
         })
-        UI.Corner(progFill, 3)
-        BindTheme(win, progFill, { BackgroundColor3 = "Primary" })
+        UI.Corner(volFill, 3)
+        BindTheme(win, volFill, { BackgroundColor3 = "Primary" })
+        local volKnob = UI.Create("Frame", {
+            AnchorPoint = Vector2_new(0.5, 0.5),
+            Position = UDim2_fromScale(handle.Volume, 0.5),
+            Size = UDim2_fromOffset(10, 10),
+            BorderSizePixel = 0,
+            ZIndex = 16,
+            Parent = volTrack,
+        })
+        UI.Corner(volKnob, 99)
+        BindTheme(win, volKnob, { BackgroundColor3 = "OnSurface" })
 
-        local loopBtn = UI.Create("TextButton", {
+        local rightCtrls = UI.Create("Frame", {
             AnchorPoint = Vector2_new(1, 0.5),
             Position = UDim2_new(1, 0, 0.5, 0),
-            Size = UDim2_fromOffset(28, 28),
-            AutoButtonColor = false,
-            Text = "",
-            ZIndex = 14,
+            Size = UDim2_fromOffset(120, 28),
+            BackgroundTransparency = 1,
+            ZIndex = 13,
             Parent = ctrlBar,
         })
-        UI.Corner(loopBtn, 8)
-        BindTheme(win, loopBtn, { BackgroundColor3 = "SurfaceContainerHigh" })
-        local loopIc = UI.Create("ImageLabel", {
-            AnchorPoint = Vector2_new(0.5, 0.5),
-            Position = UDim2_fromScale(0.5, 0.5),
-            Size = UDim2_fromOffset(14, 14),
-            BackgroundTransparency = 1,
-            ZIndex = 15,
-            Parent = loopBtn,
+        UI.List(rightCtrls, Enum.FillDirection.Horizontal, 5, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
+
+        local speedBtn = UI.Create("TextButton", {
+            Size = UDim2_fromOffset(36, 28),
+            AutoButtonColor = false,
+            Font = Enum.Font.Code,
+            Text = tostring(handle.Speed) .. "x",
+            TextSize = 11,
+            ZIndex = 14,
+            Parent = rightCtrls,
         })
-        BindTheme(win, loopIc, { ImageColor3 = handle.Loop and "Primary" or "OnSurfaceVariant" })
-        Icons.Apply(loopIc, "repeat")
+        UI.Corner(speedBtn, 8)
+        BindTheme(win, speedBtn, { BackgroundColor3 = "SurfaceContainerHigh", TextColor3 = "OnSurface" })
+
+        local listBtn = makeVBtn(rightCtrls, "list", false)
+        local loopBtn, loopIc = makeVBtn(rightCtrls, "repeat", false)
+        local fullBtn = makeVBtn(rightCtrls, "maximize", false)
+
+        local vListFrame = UI.Create("Frame", {
+            Size = UDim2_new(1, 0, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundTransparency = 1,
+            Visible = false,
+            ZIndex = 12,
+            Parent = stack,
+        })
+        UI.List(vListFrame, Enum.FillDirection.Vertical, 4)
+
+        local vListOpen = false
+        local vRows = {}
+        local function rebuildVideoList()
+            for _, r in ipairs(vRows) do r:Destroy() end
+            table_clear(vRows)
+            for idx, v in ipairs(handle.Videos) do
+                local active = (idx == handle.CurrentIndex)
+                local rb = UI.Create("TextButton", {
+                    Size = UDim2_new(1, 0, 0, 30),
+                    AutoButtonColor = false,
+                    Text = "",
+                    LayoutOrder = idx,
+                    ZIndex = 13,
+                    Parent = vListFrame,
+                })
+                UI.Corner(rb, 8)
+                UI.Padding(rb, 0, 10, 0, 10)
+                BindTheme(win, rb, { BackgroundColor3 = active and "PrimaryContainer" or "SurfaceContainerHigh" })
+                local rl = UI.Create("TextLabel", {
+                    Size = UDim2_fromScale(1, 1),
+                    BackgroundTransparency = 1,
+                    Font = active and win.FontSemibold or win.FontRegular,
+                    Text = tostring(idx) .. ".  " .. (v.Title or ("Clip #" .. idx)),
+                    TextSize = 11,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                    ZIndex = 14,
+                    Parent = rb,
+                })
+                BindTheme(win, rl, { TextColor3 = active and "OnPrimaryContainer" or "OnSurface" })
+                rb.MouseButton1Click:Connect(function()
+                    handle:SetVideoIndex(idx, true)
+                end)
+                table_insert(vRows, rb)
+            end
+        end
+
+        local function syncVideoUI()
+            local item = handle.Videos[handle.CurrentIndex] or { Title = "Video Clip", Video = "" }
+            vidTitleLbl.Text = item.Title or ("Clip #" .. handle.CurrentIndex)
+            vidIdxLbl.Text = tostring(handle.CurrentIndex) .. "/" .. tostring(#handle.Videos)
+            Icons.Apply(playIc, handle.Playing and "pause" or "play")
+            Icons.Apply(centerIc, handle.Playing and "pause" or "play")
+            centerBtn.Visible = not handle.Playing
+            Icons.Apply(muteIc, handle.Volume > 0 and "volume-2" or "volume-x")
+            volFill.Size = UDim2_fromScale(handle.Volume, 1)
+            volKnob.Position = UDim2_fromScale(handle.Volume, 0.5)
+            speedBtn.Text = tostring(handle.Speed) .. "x"
+            TweenManager.Play(loopIc, Tweens.Instant, { ImageColor3 = handle.Loop and win.Theme.Primary or win.Theme.OnSurfaceVariant }, "vp_loop")
+            if vListOpen then rebuildVideoList() end
+        end
+
+        function handle:SetVideoIndex(idx, autoPlay)
+            if #self.Videos == 0 then return self end
+            self.CurrentIndex = ((idx - 1) % #self.Videos) + 1
+            local item = self.Videos[self.CurrentIndex]
+            local src = resolveVid(type(item) == "table" and (item.Video or item.Url) or item)
+            vf.Video = src
+            vf.TimePosition = 0
+            if autoPlay ~= nil then self.Playing = autoPlay end
+            vf.Playing = self.Playing
+            syncVideoUI()
+            return self
+        end
 
         function handle:Play()
             self.Playing = true
             vf.Playing = true
-            Icons.Apply(playIc, "pause")
+            syncVideoUI()
             return self
         end
         function handle:Pause()
             self.Playing = false
             vf.Playing = false
-            Icons.Apply(playIc, "play")
+            syncVideoUI()
             return self
         end
         function handle:Toggle()
             if self.Playing then return self:Pause() else return self:Play() end
         end
         function handle:SetVideo(src)
-            self.Value = src or ""
-            vf.Video = Env.GetCustomAsset and (Env.GetCustomAsset(self.Value) or self.Value) or self.Value
-            emptyHint.Visible = (self.Value == "")
+            self.Videos[self.CurrentIndex] = { Title = handle.Title, Video = src or "" }
+            return self:SetVideoIndex(self.CurrentIndex, self.Playing)
+        end
+        function handle:SetVolume(vol)
+            self.Volume = math_clamp(tonumber(vol) or 0.75, 0, 1)
+            vf.Volume = self.Volume
+            syncVideoUI()
             return self
         end
 
-        playBtn.MouseButton1Click:Connect(function()
+        local function togglePlay()
             if handle.Locked then return end
             handle:Toggle()
+        end
+        playBtn.MouseButton1Click:Connect(togglePlay)
+        centerBtn.MouseButton1Click:Connect(togglePlay)
+        vidHit.MouseButton1Click:Connect(togglePlay)
+
+        viewport.MouseEnter:Connect(function()
+            centerBtn.Visible = true
+            TweenManager.Play(centerScale, Tweens.Expressive, { Scale = 1.06 }, "vp_cbtn")
         end)
+        viewport.MouseLeave:Connect(function()
+            TweenManager.Play(centerScale, Tweens.Fast, { Scale = 1 }, "vp_cbtn")
+            if handle.Playing then centerBtn.Visible = false end
+        end)
+
+        prevBtn.MouseButton1Click:Connect(function() handle:SetVideoIndex(handle.CurrentIndex - 1, true) end)
+        nextBtn.MouseButton1Click:Connect(function() handle:SetVideoIndex(handle.CurrentIndex + 1, true) end)
+
+        local lastVol = handle.Volume > 0 and handle.Volume or 0.75
         muteBtn.MouseButton1Click:Connect(function()
-            handle.Volume = handle.Volume > 0 and 0 or 0.7
-            vf.Volume = handle.Volume
-            Icons.Apply(muteIc, handle.Volume > 0 and "volume-2" or "volume-x")
+            if handle.Volume > 0 then
+                lastVol = handle.Volume
+                handle:SetVolume(0)
+            else
+                handle:SetVolume(lastVol)
+            end
         end)
+
+        local speeds = { 1, 1.5, 2, 0.5 }
+        local spIdx = 1
+        speedBtn.MouseButton1Click:Connect(function()
+            spIdx = (spIdx % #speeds) + 1
+            handle.Speed = speeds[spIdx]
+            pcall(function() vf.PlaybackSpeed = handle.Speed end)
+            syncVideoUI()
+        end)
+
+        listBtn.MouseButton1Click:Connect(function()
+            vListOpen = not vListOpen
+            vListFrame.Visible = vListOpen
+            if vListOpen then rebuildVideoList() end
+        end)
+
         loopBtn.MouseButton1Click:Connect(function()
             handle.Loop = not handle.Loop
             vf.Looped = handle.Loop
-            TweenManager.Play(loopIc, Tweens.Instant, { ImageColor3 = handle.Loop and win.Theme.Primary or win.Theme.OnSurfaceVariant }, "vp_loop")
+            syncVideoUI()
         end)
-        progHit.MouseButton1Click:Connect(function()
+
+        fullBtn.MouseButton1Click:Connect(function()
+            local scrim = win._modalScrim
+            scrim.Visible = true
+            TweenManager.Play(scrim, Tweens.Fast, { BackgroundTransparency = 0.25 }, "scrim")
+            local pop = UI.Create("Frame", {
+                AnchorPoint = Vector2_new(0.5, 0.5),
+                Position = UDim2_fromScale(0.5, 0.5),
+                Size = UDim2_fromScale(0.76, 0.76),
+                ClipsDescendants = true,
+                ZIndex = 135,
+                Parent = scrim,
+            })
+            UI.Corner(pop, 14)
+            local st = UI.Stroke(pop, nil, 1, 0.3)
+            AttachSurfaceStyle(win, pop, st, "SurfaceContainer", 0)
+            local popVf = UI.Create("VideoFrame", {
+                Size = UDim2_fromScale(1, 1),
+                BackgroundTransparency = 1,
+                Video = vf.Video,
+                TimePosition = vf.TimePosition,
+                Playing = handle.Playing,
+                Looped = handle.Loop,
+                Volume = handle.Volume,
+                ZIndex = 136,
+                Parent = pop,
+            })
+            local cBtn = UI.Create("TextButton", {
+                AnchorPoint = Vector2_new(1, 0),
+                Position = UDim2_new(1, -10, 0, 10),
+                Size = UDim2_fromOffset(30, 30),
+                AutoButtonColor = false,
+                Text = "",
+                ZIndex = 138,
+                Parent = pop,
+            })
+            UI.Corner(cBtn, 99)
+            BindTheme(win, cBtn, { BackgroundColor3 = "SurfaceContainerHigh" })
+            local cic = UI.Create("ImageLabel", {
+                AnchorPoint = Vector2_new(0.5, 0.5),
+                Position = UDim2_fromScale(0.5, 0.5),
+                Size = UDim2_fromOffset(14, 14),
+                BackgroundTransparency = 1,
+                ZIndex = 139,
+                Parent = cBtn,
+            })
+            BindTheme(win, cic, { ImageColor3 = "OnSurface" })
+            Icons.Apply(cic, "x")
+            cBtn.MouseButton1Click:Connect(function()
+                pcall(function() vf.TimePosition = popVf.TimePosition end)
+                pop:Destroy()
+                scrim.Visible = false
+            end)
+        end)
+
+        local seeking, volDragging = false, false
+        local function seekAt(px)
             if vf.TimeLength > 0 then
-                local mPos = UserInputService:GetMouseLocation()
-                local ratio = math_clamp((mPos.X - progTrack.AbsolutePosition.X) / math_max(1, progTrack.AbsoluteSize.X), 0, 1)
-                vf.TimePosition = ratio * vf.TimeLength
-                progFill.Size = UDim2_fromScale(ratio, 1)
+                local r = math_clamp((px - progTrack.AbsolutePosition.X) / math_max(1, progTrack.AbsoluteSize.X), 0, 1)
+                vf.TimePosition = r * vf.TimeLength
+                progFill.Size = UDim2_fromScale(r, 1)
+                progKnob.Position = UDim2_fromScale(r, 0.5)
+                curLbl.Text = fmtVidTime(vf.TimePosition)
+            end
+        end
+        local function volAt(px)
+            local r = math_clamp((px - volTrack.AbsolutePosition.X) / math_max(1, volTrack.AbsoluteSize.X), 0, 1)
+            handle:SetVolume(r)
+        end
+        progHit.InputBegan:Connect(function(inp)
+            if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                seeking = true
+                seekAt(UI.GetPointerPos(inp))
             end
         end)
+        volHit.InputBegan:Connect(function(inp)
+            if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                volDragging = true
+                volAt(UI.GetPointerPos(inp))
+            end
+        end)
+        win._janitor:Add(UserInputService.InputChanged:Connect(function(inp)
+            if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
+                if seeking then seekAt(UI.GetPointerPos(inp)) end
+                if volDragging then volAt(UI.GetPointerPos(inp)) end
+            end
+        end))
+        win._janitor:Add(UserInputService.InputEnded:Connect(function(inp)
+            if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                seeking = false
+                volDragging = false
+            end
+        end))
 
         local accum = 0
         win._janitor:Add(RunService.Heartbeat:Connect(function(dt)
             if win._destroyed or not handle.Playing or not card.Visible or not win.Visible then return end
             accum = accum + dt
-            if accum >= 0.25 then
+            if accum >= 0.2 then
                 accum = 0
                 if vf.TimeLength > 0 then
-                    progFill.Size = UDim2_fromScale(math_clamp(vf.TimePosition / vf.TimeLength, 0, 1), 1)
+                    local ratio = math_clamp(vf.TimePosition / vf.TimeLength, 0, 1)
+                    progFill.Size = UDim2_fromScale(ratio, 1)
+                    progKnob.Position = UDim2_fromScale(ratio, 0.5)
+                    curLbl.Text = fmtVidTime(vf.TimePosition)
+                    durLbl.Text = fmtVidTime(vf.TimeLength)
                 end
             end
         end))
+
+        handle:SetVideoIndex(handle.CurrentIndex, handle.Playing)
     end)
 
     return handle
 end
 ContainerMixin.CreateMP4Player = ContainerMixin.CreateVideoPlayer
 
--- 36. TreeView (Hierarchical Expandable Explorer with Folder/File Icons)
 function ContainerMixin:CreateTreeView(opts)
     opts = opts or {}
-    local nodes = opts.Nodes or opts.Items or {
-        { Title = "Workspace", Icon = "folder", Expanded = true, Children = {
-            { Title = "PlayerGui", Icon = "folder", Children = { { Title = "MainHUD.lua", Icon = "file" } } },
-            { Title = "MapConfig.json", Icon = "file" },
+    local function buildFromInstance(inst, depth)
+        if not inst or depth > 3 then return nil end
+        local kids = {}
+        local rawKids = inst:GetChildren()
+        for i = 1, math_min(20, #rawKids) do
+            local ch = buildFromInstance(rawKids[i], depth + 1)
+            if ch then table_insert(kids, ch) end
+        end
+        return {
+            Title = inst.Name,
+            ClassName = inst.ClassName,
+            Instance = inst,
+            Icon = #kids > 0 and "folder" or "file",
+            Expanded = depth == 0,
+            Children = #kids > 0 and kids or nil,
+        }
+    end
+
+    local nodes = opts.Nodes or opts.Items
+    if not nodes and typeof(opts.RootInstance) == "Instance" then
+        nodes = { buildFromInstance(opts.RootInstance, 0) }
+    end
+    nodes = nodes or {
+        { Title = "Workspace", ClassName = "Workspace", Icon = "folder", Expanded = true, Children = {
+            { Title = "PlayerGui", ClassName = "PlayerGui", Icon = "folder", Children = { { Title = "MainHUD.lua", ClassName = "LocalScript", Icon = "file" } } },
+            { Title = "MapConfig.json", ClassName = "ModuleScript", Icon = "file" },
         } },
     }
     local handle = RegisterElementHandle(self, opts, "TreeView", nil)
@@ -11778,8 +11826,73 @@ function ContainerMixin:CreateTreeView(opts)
         UI.List(stack, Enum.FillDirection.Vertical, 8)
         CreateTitleDescBlock(win, stack, handle, 0)
 
+        local toolBar = UI.Create("Frame", {
+            Size = UDim2_new(1, 0, 0, 28),
+            BackgroundTransparency = 1,
+            ZIndex = 12,
+            Parent = stack,
+        })
+        local searchWrap = UI.Create("Frame", {
+            Size = UDim2_new(1, -64, 1, 0),
+            ZIndex = 12,
+            Parent = toolBar,
+        })
+        UI.Corner(searchWrap, 7)
+        local sStroke = UI.Stroke(searchWrap, nil, 1, 0.45)
+        BindTheme(win, searchWrap, { BackgroundColor3 = "SurfaceContainerLow" })
+        BindTheme(win, sStroke, { Color = "OutlineVariant" })
+        local sIc = UI.Create("ImageLabel", {
+            AnchorPoint = Vector2_new(0, 0.5),
+            Position = UDim2_new(0, 8, 0.5, 0),
+            Size = UDim2_fromOffset(13, 13),
+            BackgroundTransparency = 1,
+            ZIndex = 13,
+            Parent = searchWrap,
+        })
+        BindTheme(win, sIc, { ImageColor3 = "OnSurfaceVariant" })
+        Icons.Apply(sIc, "search")
+        local searchTb = UI.Create("TextBox", {
+            Position = UDim2_fromOffset(26, 0),
+            Size = UDim2_new(1, -30, 1, 0),
+            BackgroundTransparency = 1,
+            Font = win.FontRegular,
+            PlaceholderText = "Filter nodes...",
+            Text = "",
+            TextSize = 11,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ClearTextOnFocus = false,
+            ZIndex = 13,
+            Parent = searchWrap,
+        })
+        BindTheme(win, searchTb, { TextColor3 = "OnSurface", PlaceholderColor3 = "OnSurfaceVariant" })
+
+        local function makeTBtn(xOff, iconName, onClick)
+            local b = UI.Create("TextButton", {
+                AnchorPoint = Vector2_new(1, 0.5),
+                Position = UDim2_new(1, xOff, 0.5, 0),
+                Size = UDim2_fromOffset(28, 28),
+                AutoButtonColor = false,
+                Text = "",
+                ZIndex = 13,
+                Parent = toolBar,
+            })
+            UI.Corner(b, 7)
+            BindTheme(win, b, { BackgroundColor3 = "SurfaceContainerHigh" })
+            local ic = UI.Create("ImageLabel", {
+                AnchorPoint = Vector2_new(0.5, 0.5),
+                Position = UDim2_fromScale(0.5, 0.5),
+                Size = UDim2_fromOffset(14, 14),
+                BackgroundTransparency = 1,
+                ZIndex = 14,
+                Parent = b,
+            })
+            BindTheme(win, ic, { ImageColor3 = "OnSurface" })
+            Icons.Apply(ic, iconName)
+            b.MouseButton1Click:Connect(onClick)
+        end
+
         local treeBox = UI.Create("ScrollingFrame", {
-            Size = UDim2_new(1, 0, 0, opts.Height or 150),
+            Size = UDim2_new(1, 0, 0, opts.Height or 165),
             BorderSizePixel = 0,
             ScrollBarThickness = 3,
             CanvasSize = UDim2_fromOffset(0, 0),
@@ -11793,101 +11906,159 @@ function ContainerMixin:CreateTreeView(opts)
         BindTheme(win, treeBox, { BackgroundColor3 = "SurfaceContainerLow", ScrollBarImageColor3 = "Primary" })
 
         local rowObjs = {}
+        local function setAllExpanded(list, state)
+            for _, node in ipairs(list) do
+                if type(node.Children) == "table" and #node.Children > 0 then
+                    node.Expanded = state
+                    setAllExpanded(node.Children, state)
+                end
+            end
+        end
+
+        local function nodeMatches(node, q)
+            if q == "" then return true end
+            if string_find(string_lower(tostring(node.Title or "")), q, 1, true) then return true end
+            for _, ch in ipairs(node.Children or {}) do
+                if nodeMatches(ch, q) then return true end
+            end
+            return false
+        end
+
         local function renderTree()
             for _, r in ipairs(rowObjs) do r:Destroy() end
             table_clear(rowObjs)
+            local q = string_lower(searchTb.Text or "")
             local rowOrd = 0
 
-            local function walk(list, depth)
+            local function walk(list, depth, pathPrefix)
                 for _, node in ipairs(list) do
-                    rowOrd = rowOrd + 1
-                    local hasKids = type(node.Children) == "table" and #node.Children > 0
-                    local isSel = (handle.Value == node.Title)
+                    if nodeMatches(node, q) then
+                        rowOrd = rowOrd + 1
+                        local hasKids = type(node.Children) == "table" and #node.Children > 0
+                        local fullPath = pathPrefix ~= "" and (pathPrefix .. "/" .. tostring(node.Title)) or tostring(node.Title)
+                        local isSel = (handle.Value == fullPath)
 
-                    local rBtn = UI.Create("TextButton", {
-                        Size = UDim2_new(1, 0, 0, 26),
-                        AutoButtonColor = false,
-                        BackgroundTransparency = isSel and 0.1 or 1,
-                        Text = "",
-                        LayoutOrder = rowOrd,
-                        ZIndex = 13,
-                        Parent = treeBox,
-                    })
-                    UI.Corner(rBtn, 6)
-                    BindTheme(win, rBtn, { BackgroundColor3 = isSel and "PrimaryContainer" or "SurfaceContainerHigh" })
+                        local rBtn = UI.Create("TextButton", {
+                            Size = UDim2_new(1, 0, 0, 26),
+                            AutoButtonColor = false,
+                            BackgroundTransparency = isSel and 0.1 or 1,
+                            Text = "",
+                            LayoutOrder = rowOrd,
+                            ZIndex = 13,
+                            Parent = treeBox,
+                        })
+                        UI.Corner(rBtn, 6)
+                        BindTheme(win, rBtn, { BackgroundColor3 = isSel and "PrimaryContainer" or "SurfaceContainerHigh" })
 
-                    local padL = 6 + depth * 16
-                    if hasKids then
-                        local chev = UI.Create("ImageLabel", {
+                        local padL = 6 + depth * 15
+                        if hasKids then
+                            local chev = UI.Create("ImageLabel", {
+                                AnchorPoint = Vector2_new(0, 0.5),
+                                Position = UDim2_new(0, padL, 0.5, 0),
+                                Size = UDim2_fromOffset(12, 12),
+                                BackgroundTransparency = 1,
+                                Rotation = (node.Expanded or q ~= "") and 90 or 0,
+                                ZIndex = 14,
+                                Parent = rBtn,
+                            })
+                            BindTheme(win, chev, { ImageColor3 = "OnSurfaceVariant" })
+                            Icons.Apply(chev, "chevron-right")
+                        end
+
+                        local nIc = UI.Create("ImageLabel", {
                             AnchorPoint = Vector2_new(0, 0.5),
-                            Position = UDim2_new(0, padL, 0.5, 0),
-                            Size = UDim2_fromOffset(12, 12),
+                            Position = UDim2_new(0, padL + 15, 0.5, 0),
+                            Size = UDim2_fromOffset(13, 13),
                             BackgroundTransparency = 1,
-                            Rotation = node.Expanded and 90 or 0,
                             ZIndex = 14,
                             Parent = rBtn,
                         })
-                        BindTheme(win, chev, { ImageColor3 = "OnSurfaceVariant" })
-                        Icons.Apply(chev, "chevron-right")
-                    end
+                        BindTheme(win, nIc, { ImageColor3 = isSel and "Primary" or (hasKids and "Secondary" or "OnSurfaceVariant") })
+                        Icons.Apply(nIc, node.Icon or (hasKids and "folder" or "file"))
 
-                    local nIc = UI.Create("ImageLabel", {
-                        AnchorPoint = Vector2_new(0, 0.5),
-                        Position = UDim2_new(0, padL + 16, 0.5, 0),
-                        Size = UDim2_fromOffset(14, 14),
-                        BackgroundTransparency = 1,
-                        ZIndex = 14,
-                        Parent = rBtn,
-                    })
-                    BindTheme(win, nIc, { ImageColor3 = isSel and "Primary" or (hasKids and "Secondary" or "OnSurfaceVariant") })
-                    Icons.Apply(nIc, node.Icon or (hasKids and "folder" or "file"))
+                        local nLbl = UI.Create("TextLabel", {
+                            Position = UDim2_fromOffset(padL + 33, 0),
+                            Size = UDim2_new(1, -(padL + 64), 1, 0),
+                            BackgroundTransparency = 1,
+                            Font = isSel and win.FontSemibold or win.FontRegular,
+                            Text = tostring(node.Title or "Node") .. (node.ClassName and ("  [" .. node.ClassName .. "]") or ""),
+                            TextSize = 11,
+                            TextXAlignment = Enum.TextXAlignment.Left,
+                            TextTruncate = Enum.TextTruncate.AtEnd,
+                            ZIndex = 14,
+                            Parent = rBtn,
+                        })
+                        BindTheme(win, nLbl, { TextColor3 = isSel and "OnPrimaryContainer" or "OnSurface" })
 
-                    local nLbl = UI.Create("TextLabel", {
-                        Position = UDim2_fromOffset(padL + 36, 0),
-                        Size = UDim2_new(1, -(padL + 40), 1, 0),
-                        BackgroundTransparency = 1,
-                        Font = isSel and win.FontSemibold or win.FontRegular,
-                        Text = tostring(node.Title or "Node"),
-                        TextSize = 12,
-                        TextXAlignment = Enum.TextXAlignment.Left,
-                        TextTruncate = Enum.TextTruncate.AtEnd,
-                        ZIndex = 14,
-                        Parent = rBtn,
-                    })
-                    BindTheme(win, nLbl, { TextColor3 = isSel and "OnPrimaryContainer" or "OnSurface" })
+                        local cpBtn = UI.Create("TextButton", {
+                            AnchorPoint = Vector2_new(1, 0.5),
+                            Position = UDim2_new(1, -4, 0.5, 0),
+                            Size = UDim2_fromOffset(20, 20),
+                            AutoButtonColor = false,
+                            BackgroundTransparency = 1,
+                            Text = "",
+                            ZIndex = 15,
+                            Parent = rBtn,
+                        })
+                        local cpIc = UI.Create("ImageLabel", {
+                            AnchorPoint = Vector2_new(0.5, 0.5),
+                            Position = UDim2_fromScale(0.5, 0.5),
+                            Size = UDim2_fromOffset(12, 12),
+                            BackgroundTransparency = 1,
+                            ZIndex = 15,
+                            Parent = cpBtn,
+                        })
+                        BindTheme(win, cpIc, { ImageColor3 = "OnSurfaceVariant" })
+                        Icons.Apply(cpIc, "copy")
+                        cpBtn.MouseButton1Click:Connect(function()
+                            Env.SetClipboard(fullPath)
+                            Icons.Apply(cpIc, "check")
+                            TweenManager.Play(cpIc, Tweens.Instant, { ImageColor3 = win.Theme.Success }, "tr_cp")
+                            win:Notify({ Title = T("Copied"), Content = fullPath, Type = "Success", Duration = 1.5 })
+                            task_delay(1.1, function()
+                                if cpIc.Parent then
+                                    Icons.Apply(cpIc, "copy")
+                                    TweenManager.Play(cpIc, Tweens.Instant, { ImageColor3 = win.Theme.OnSurfaceVariant }, "tr_cp")
+                                end
+                            end)
+                        end)
 
-                    rBtn.MouseEnter:Connect(function()
-                        if not isSel then TweenManager.Play(rBtn, Tweens.Instant, { BackgroundTransparency = 0.55 }, "tr_hv") end
-                    end)
-                    rBtn.MouseLeave:Connect(function()
-                        if not isSel then TweenManager.Play(rBtn, Tweens.Instant, { BackgroundTransparency = 1 }, "tr_hv") end
-                    end)
-                    rBtn.MouseButton1Click:Connect(function()
-                        if hasKids then
-                            node.Expanded = not node.Expanded
+                        rBtn.MouseEnter:Connect(function()
+                            if not isSel then TweenManager.Play(rBtn, Tweens.Instant, { BackgroundTransparency = 0.55 }, "tr_hv") end
+                        end)
+                        rBtn.MouseLeave:Connect(function()
+                            if not isSel then TweenManager.Play(rBtn, Tweens.Instant, { BackgroundTransparency = 1 }, "tr_hv") end
+                        end)
+                        rBtn.MouseButton1Click:Connect(function()
+                            if hasKids then
+                                node.Expanded = not node.Expanded
+                            end
+                            handle:Set(fullPath)
+                            if type(opts.OnSelect) == "function" then
+                                task_spawn(opts.OnSelect, node, fullPath)
+                            end
+                            renderTree()
+                        end)
+                        table_insert(rowObjs, rBtn)
+
+                        if hasKids and (node.Expanded or q ~= "") then
+                            walk(node.Children, depth + 1, fullPath)
                         end
-                        handle:Set(node.Title)
-                        if type(opts.OnSelect) == "function" then
-                            task_spawn(opts.OnSelect, node)
-                        end
-                        renderTree()
-                    end)
-                    table_insert(rowObjs, rBtn)
-
-                    if hasKids and node.Expanded then
-                        walk(node.Children, depth + 1)
                     end
                 end
             end
-            walk(nodes, 0)
+            walk(nodes, 0, "")
         end
+
+        makeTBtn(-32, "chevron-down", function() setAllExpanded(nodes, true); renderTree() end)
+        makeTBtn(0, "chevron-up", function() setAllExpanded(nodes, false); renderTree() end)
+        searchTb:GetPropertyChangedSignal("Text"):Connect(renderTree)
         renderTree()
     end)
 
     return handle
 end
 
--- 37. Table / Google-Sheets Style Spreadsheet (Sortable Columns + Editable Cells + Add Row)
 function ContainerMixin:CreateTable(opts)
     opts = opts or {}
     local cols = opts.Columns or { "Name", "Value", "Status" }
@@ -11968,7 +12139,6 @@ function ContainerMixin:CreateTable(opts)
         local colCount = math_max(1, #cols)
         local sortCol, sortAsc = nil, true
 
-        -- Header Row
         local colHdr = UI.Create("Frame", {
             Size = UDim2_new(1, 0, 0, 28),
             BorderSizePixel = 0,
@@ -12090,7 +12260,6 @@ function ContainerMixin:CreateTable(opts)
 end
 ContainerMixin.CreateSpreadsheet = ContainerMixin.CreateTable
 
--- 38. Spinner (Animated Loading Ring with Status Text & Start/Stop API)
 function ContainerMixin:CreateSpinner(opts)
     opts = opts or {}
     local handle = RegisterElementHandle(self, opts, "Spinner", opts.Active ~= false)
@@ -12140,7 +12309,6 @@ end
 
 ContainerMixin.CreateMP3Player = ContainerMixin.CreateMusicPlayer
 
--- WindUI-Compatible Method Aliases on ContainerMixin
 ContainerMixin.Button = ContainerMixin.CreateButton
 ContainerMixin.Toggle = ContainerMixin.CreateToggle
 ContainerMixin.Slider = ContainerMixin.CreateSlider
@@ -12173,7 +12341,6 @@ ContainerMixin.Datepicker = ContainerMixin.CreateDatepicker
 ContainerMixin.Link = ContainerMixin.CreateLink
 ContainerMixin.Rating = ContainerMixin.CreateRating
 ContainerMixin.Quote = ContainerMixin.CreateQuote
-ContainerMixin.Tooltip = ContainerMixin.CreateTooltip
 ContainerMixin.Toast = ContainerMixin.CreateToast
 ContainerMixin.VideoPlayer = ContainerMixin.CreateVideoPlayer
 ContainerMixin.MP4Player = ContainerMixin.CreateVideoPlayer

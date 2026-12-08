@@ -324,7 +324,7 @@ MediaTab:CreateImageCarousel({
 
 MediaTab:CreateMusicPlayer({
     Title = "Music Player",
-    SourceLabel = "Spotify Mix",
+    SourceLabel = "Lazy Mix",
     AutoPlay = false,
     Volume = 0.75,
     Tracks = {
@@ -431,12 +431,6 @@ MediaTab:CreateQuote({
     Author = "John Maeda",
 })
 
-MediaTab:CreateTooltip({
-    Title = "Hover Tooltip Demo",
-    Desc = "Move cursor over this card to preview floating tooltip.",
-    Tooltip = "Floating tooltip with icon and viewport clamping!",
-})
-
 MediaTab:CreateToast({
     Title = "Trigger Toast Notification",
     Desc = "Click the bell icon to test toast notifications.",
@@ -446,14 +440,21 @@ MediaTab:CreateToast({
 
 MediaTab:CreateVideoPlayer({
     Title = "MP4 Video Player",
-    Desc = "VideoFrame player with Play/Pause, Seek, Mute and Loop.",
-    Height = 140,
+    Desc = "Full-featured video player with playlist, seekbar, speed, volume and fullscreen.",
+    Height = 175,
+    Videos = {
+        { Title = "Showcase Clip #1", Video = "rbxassetid://5608339667" },
+        { Title = "Showcase Clip #2", Video = "rbxassetid://5608327482" },
+        { Title = "Showcase Clip #3", Video = "rbxassetid://5608410985" },
+        { Title = "Showcase Clip #4", Video = "rbxassetid://5608400507" },
+    },
 })
 
 MediaTab:CreateTreeView({
     Title = "Explorer TreeView",
-    Desc = "Expandable hierarchy with folder and file icons.",
-    Height = 135,
+    Desc = "Searchable hierarchy with Expand/Collapse All and Copy Path.",
+    RootInstance = game:GetService("ReplicatedStorage"),
+    Height = 165,
 })
 
 MediaTab:CreateTable({
