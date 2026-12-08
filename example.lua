@@ -322,6 +322,33 @@ MediaTab:CreateImageCarousel({
     },
 })
 
+MediaTab:CreateMusicPlayer({
+    Title = "Music Player",
+    SourceLabel = "Lazy Audio",
+    AutoPlay = false,
+    Volume = 0.75,
+    Tracks = {
+        {
+            Title = "Bad Apple!! feat. nomico",
+            Artist = "Alstroemeria Records • THE GAME",
+            Duration = 317,
+            Cover = LazySunset:GameThumbnail(1818),
+        },
+        {
+            Title = "Sunset Chillwave",
+            Artist = "Lazy Sunset OST",
+            Duration = 195,
+            Cover = "rbxassetid://4483362458",
+        },
+        {
+            Title = "Midnight Drive",
+            Artist = "Synthwave Mix",
+            Duration = 242,
+            Cover = "rbxassetid://7733960981",
+        },
+    },
+})
+
 MediaTab:CreateParagraph({
     Title = "Material Design 3 Architecture",
     Content = "Right-click (PC) or long-press (Mobile) any card to pin it to Favorites, assign a quick keybind, reset to default, or copy its Flag/Value.",

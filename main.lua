@@ -9350,6 +9350,852 @@ function ContainerMixin:CreateImageCarousel(opts)
     return handle
 end
 
+-- 28. MP3 / Music Player (Circular Spectrum Visualizer + Scrubber + Playlist + Bongo Mascot)
+function ContainerMixin:CreateMusicPlayer(opts)
+    opts = opts or {}
+    local tracks = type(opts.Tracks) == "table" and opts.Tracks or {
+        {
+            Title = opts.Title or "Bad Apple!! feat. nomico",
+            Artist = opts.Artist or opts.Album or "Alstroemeria Records",
+            Duration = opts.Duration or 317,
+            Cover = opts.Cover or "rbxassetid://4483362458",
+            SoundId = opts.SoundId,
+        },
+    }
+    local handle = RegisterElementHandle(self, opts, "MusicPlayer", 1)
+    handle.Tracks = tracks
+    handle.CurrentIndex = math_clamp(opts.StartIndex or 1, 1, math_max(1, #tracks))
+    handle.Playing = opts.AutoPlay == true
+    handle.Loop = opts.Loop == true
+    handle.Volume = math_clamp(opts.Volume or 0.7, 0, 1)
+    handle.Position = 0
+
+    local win = self._win
+    local soundObj = nil
+    local playlistOpen = false
+
+    local function formatTime(sec)
+        sec = math_max(0, math_floor(tonumber(sec) or 0))
+        local m = math_floor(sec / 60)
+        local s = sec % 60
+        return string_format("%d:%02d", m, s)
+    end
+
+    local function getCurrentTrack()
+        return handle.Tracks[handle.CurrentIndex] or {
+            Title = "No Track",
+            Artist = "Unknown Artist",
+            Duration = 180,
+            Cover = "",
+        }
+    end
+
+    local function ensureSound()
+        if soundObj and soundObj.Parent then
+            return soundObj
+        end
+        local ok, s = pcall(function()
+            local snd = Instance.new("Sound")
+            snd.Name = "LazySunsetMusicPlayer"
+            snd.Volume = handle.Volume
+            snd.Looped = handle.Loop
+            snd.Parent = win._screenGui or Services.SoundService
+            return snd
+        end)
+        if ok and s then
+            soundObj = s
+            win._janitor:Add(soundObj)
+            return soundObj
+        end
+        return nil
+    end
+
+    local function resolveSoundAsset(rawId)
+        if not rawId or rawId == "" then
+            return nil
+        end
+        if type(rawId) == "number" then
+            return "rbxassetid://" .. tostring(rawId)
+        end
+        if type(rawId) == "string" then
+            if string_sub(rawId, 1, 13) == "rbxassetid://" or string_sub(rawId, 1, 11) == "rbxthumb://" then
+                return rawId
+            end
+            if Env.GetCustomAsset and (string_find(rawId, "%.mp3") or string_find(rawId, "%.ogg") or string_find(rawId, "%.wav") or string_find(rawId, "http")) then
+                local custom = Env.GetCustomAsset(rawId)
+                if custom then
+                    return custom
+                end
+            end
+            return rawId
+        end
+        return nil
+    end
+
+    EnqueueMount(self, handle, function(parent, order)
+        local card = BuildElementCard(self, handle, nil)
+        card.LayoutOrder = order
+
+        local rootStack = UI.Create("Frame", {
+            Size = UDim2_new(1, 0, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundTransparency = 1,
+            ZIndex = 11,
+            Parent = card,
+        })
+        UI.List(rootStack, Enum.FillDirection.Vertical, 8)
+
+        -- Main 3-column player stage
+        local stage = UI.Create("Frame", {
+            Size = UDim2_new(1, 0, 0, 146),
+            BackgroundTransparency = 1,
+            LayoutOrder = 1,
+            ZIndex = 11,
+            Parent = rootStack,
+        })
+
+        -- Left: Circular Cover + 36-bar Radial Spectrum Visualizer
+        local vizBox = UI.Create("Frame", {
+            AnchorPoint = Vector2_new(0, 0.5),
+            Position = UDim2_new(0, 4, 0.5, 0),
+            Size = UDim2_fromOffset(124, 124),
+            BackgroundTransparency = 1,
+            ZIndex = 12,
+            Parent = stage,
+        })
+
+        local coverRing = UI.Create("Frame", {
+            AnchorPoint = Vector2_new(0.5, 0.5),
+            Position = UDim2_fromScale(0.5, 0.5),
+            Size = UDim2_fromOffset(72, 72),
+            ZIndex = 14,
+            Parent = vizBox,
+        })
+        UI.Corner(coverRing, 99)
+        local coverStroke = UI.Stroke(coverRing, nil, 1.5, 0.25)
+        BindTheme(win, coverRing, { BackgroundColor3 = "SurfaceContainerHighest" })
+        BindTheme(win, coverStroke, { Color = "Primary" })
+
+        local coverImg = UI.Create("ImageLabel", {
+            AnchorPoint = Vector2_new(0.5, 0.5),
+            Position = UDim2_fromScale(0.5, 0.5),
+            Size = UDim2_new(1, -4, 1, -4),
+            BackgroundTransparency = 1,
+            ScaleType = Enum.ScaleType.Crop,
+            ZIndex = 15,
+            Parent = coverRing,
+        })
+        UI.Corner(coverImg, 99)
+
+        -- Pooled radial visualizer bars (36 bars, zero per-frame allocations)
+        local BAR_COUNT = 36
+        local bars = {}
+        local radius = 40
+        for i = 1, BAR_COUNT do
+            local angleDeg = (i - 1) * (360 / BAR_COUNT)
+            local angleRad = math.rad(angleDeg - 90)
+            local px = 62 + math.cos(angleRad) * radius
+            local py = 62 + math.sin(angleRad) * radius
+            local bar = UI.Create("Frame", {
+                AnchorPoint = Vector2_new(0.5, 1),
+                Position = UDim2_fromOffset(px, py),
+                Size = UDim2_fromOffset(3, 5),
+                Rotation = angleDeg,
+                BorderSizePixel = 0,
+                ZIndex = 13,
+                Parent = vizBox,
+            })
+            UI.Corner(bar, 3)
+            BindTheme(win, bar, { BackgroundColor3 = "Primary" })
+            bars[i] = bar
+        end
+
+        -- Right: Animated Bongo Mascot (or Custom MascotImage)
+        local mascotBox = UI.Create("Frame", {
+            AnchorPoint = Vector2_new(1, 0.5),
+            Position = UDim2_new(1, -4, 0.5, 0),
+            Size = UDim2_fromOffset(98, 114),
+            BackgroundTransparency = 1,
+            ZIndex = 12,
+            Parent = stage,
+        })
+
+        local mascotRig = UI.Create("Frame", {
+            AnchorPoint = Vector2_new(0.5, 0.5),
+            Position = UDim2_fromScale(0.5, 0.54),
+            Size = UDim2_fromOffset(88, 84),
+            BackgroundTransparency = 1,
+            ZIndex = 13,
+            Parent = mascotBox,
+        })
+
+        local leftPaw, rightPaw, mascotImg
+        if opts.MascotImage then
+            mascotImg = UI.Create("ImageLabel", {
+                Size = UDim2_fromScale(1, 1),
+                BackgroundTransparency = 1,
+                ScaleType = Enum.ScaleType.Fit,
+                ZIndex = 14,
+                Parent = mascotRig,
+            })
+            Icons.Apply(mascotImg, opts.MascotImage)
+        else
+            -- Cute built-in Bongo Cat vector silhouette (works 100% offline)
+            local desk = UI.Create("Frame", {
+                AnchorPoint = Vector2_new(0.5, 1),
+                Position = UDim2_new(0.5, 0, 1, -8),
+                Size = UDim2_fromOffset(84, 3),
+                Rotation = 8,
+                BorderSizePixel = 0,
+                ZIndex = 14,
+                Parent = mascotRig,
+            })
+            UI.Corner(desk, 2)
+            BindTheme(win, desk, { BackgroundColor3 = "Outline" })
+
+            local body = UI.Create("Frame", {
+                AnchorPoint = Vector2_new(0.5, 1),
+                Position = UDim2_new(0.5, 0, 1, -12),
+                Size = UDim2_fromOffset(66, 44),
+                Rotation = 6,
+                ZIndex = 14,
+                Parent = mascotRig,
+            })
+            UI.Corner(body, 22)
+            local bodyStroke = UI.Stroke(body, nil, 2, 0.05)
+            BindTheme(win, body, { BackgroundColor3 = "OnSurface" })
+            BindTheme(win, bodyStroke, { Color = "Background" })
+
+            local earL = UI.Create("Frame", {
+                Position = UDim2_fromOffset(6, -5),
+                Size = UDim2_fromOffset(14, 14),
+                Rotation = 25,
+                ZIndex = 13,
+                Parent = body,
+            })
+            UI.Corner(earL, 3)
+            BindTheme(win, earL, { BackgroundColor3 = "OnSurface" })
+
+            local earR = UI.Create("Frame", {
+                Position = UDim2_fromOffset(44, -6),
+                Size = UDim2_fromOffset(14, 14),
+                Rotation = -20,
+                ZIndex = 13,
+                Parent = body,
+            })
+            UI.Corner(earR, 3)
+            BindTheme(win, earR, { BackgroundColor3 = "OnSurface" })
+
+            local eyeL = UI.Create("Frame", {
+                Position = UDim2_fromOffset(18, 16),
+                Size = UDim2_fromOffset(5, 5),
+                ZIndex = 15,
+                Parent = body,
+            })
+            UI.Corner(eyeL, 99)
+            BindTheme(win, eyeL, { BackgroundColor3 = "Background" })
+
+            local eyeR = UI.Create("Frame", {
+                Position = UDim2_fromOffset(40, 16),
+                Size = UDim2_fromOffset(5, 5),
+                ZIndex = 15,
+                Parent = body,
+            })
+            UI.Corner(eyeR, 99)
+            BindTheme(win, eyeR, { BackgroundColor3 = "Background" })
+
+            local mouth = UI.Create("TextLabel", {
+                Position = UDim2_fromOffset(22, 16),
+                Size = UDim2_fromOffset(20, 14),
+                BackgroundTransparency = 1,
+                Font = win.FontBold,
+                Text = "ω",
+                TextSize = 11,
+                ZIndex = 15,
+                Parent = body,
+            })
+            BindTheme(win, mouth, { TextColor3 = "Background" })
+
+            leftPaw = UI.Create("Frame", {
+                Position = UDim2_fromOffset(2, 26),
+                Size = UDim2_fromOffset(14, 18),
+                Rotation = -24,
+                ZIndex = 16,
+                Parent = mascotRig,
+            })
+            UI.Corner(leftPaw, 7)
+            local lpStroke = UI.Stroke(leftPaw, nil, 1.5, 0.1)
+            BindTheme(win, leftPaw, { BackgroundColor3 = "OnSurface" })
+            BindTheme(win, lpStroke, { Color = "Primary" })
+
+            rightPaw = UI.Create("Frame", {
+                Position = UDim2_fromOffset(64, 34),
+                Size = UDim2_fromOffset(14, 18),
+                Rotation = 16,
+                ZIndex = 16,
+                Parent = mascotRig,
+            })
+            UI.Corner(rightPaw, 7)
+            local rpStroke = UI.Stroke(rightPaw, nil, 1.5, 0.1)
+            BindTheme(win, rightPaw, { BackgroundColor3 = "OnSurface" })
+            BindTheme(win, rpStroke, { Color = "Primary" })
+        end
+
+        -- Center: Title, Artist, Controls, Scrubber, Bottom Pill Row
+        local centerCol = UI.Create("Frame", {
+            Position = UDim2_fromOffset(136, 4),
+            Size = UDim2_new(1, -242, 1, -8),
+            BackgroundTransparency = 1,
+            ZIndex = 12,
+            Parent = stage,
+        })
+
+        local titleLbl = UI.Create("TextLabel", {
+            Size = UDim2_new(1, 0, 0, 18),
+            BackgroundTransparency = 1,
+            Font = win.FontSemibold,
+            Text = "",
+            TextSize = 14,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+            ZIndex = 13,
+            Parent = centerCol,
+        })
+        BindTheme(win, titleLbl, { TextColor3 = "OnSurface" })
+
+        local artistLbl = UI.Create("TextLabel", {
+            Position = UDim2_fromOffset(0, 19),
+            Size = UDim2_new(1, 0, 0, 15),
+            BackgroundTransparency = 1,
+            Font = win.FontRegular,
+            Text = "",
+            TextSize = 11,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+            ZIndex = 13,
+            Parent = centerCol,
+        })
+        BindTheme(win, artistLbl, { TextColor3 = "OnSurfaceVariant" })
+
+        -- Playback Buttons Row
+        local ctrlRow = UI.Create("Frame", {
+            Position = UDim2_fromOffset(0, 38),
+            Size = UDim2_new(1, 0, 0, 40),
+            BackgroundTransparency = 1,
+            ZIndex = 13,
+            Parent = centerCol,
+        })
+        UI.List(ctrlRow, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+
+        local function makeIconBtn(sz, iconName, isPrimary)
+            local b = UI.Create("TextButton", {
+                Size = UDim2_fromOffset(sz, sz),
+                AutoButtonColor = false,
+                BackgroundTransparency = isPrimary and 0 or 1,
+                Text = "",
+                ZIndex = 14,
+                Parent = ctrlRow,
+            })
+            UI.Corner(b, 99)
+            if isPrimary then
+                BindTheme(win, b, { BackgroundColor3 = "Primary" })
+            end
+            local ic = UI.Create("ImageLabel", {
+                AnchorPoint = Vector2_new(0.5, 0.5),
+                Position = UDim2_fromScale(0.5, 0.5),
+                Size = UDim2_fromOffset(isPrimary and 18 or 16, isPrimary and 18 or 16),
+                BackgroundTransparency = 1,
+                ZIndex = 15,
+                Parent = b,
+            })
+            BindTheme(win, ic, { ImageColor3 = isPrimary and "OnPrimary" or "OnSurface" })
+            Icons.Apply(ic, iconName)
+            return b, ic
+        end
+
+        local prevBtn = makeIconBtn(28, "skip-back", false)
+        local playBtn, playIc = makeIconBtn(36, handle.Playing and "pause" or "play", true)
+        local nextBtn = makeIconBtn(28, "skip-forward", false)
+
+        -- Scrubber Bar (Thin track + vertical pill thumb + timecodes)
+        local scrubHit = UI.Create("TextButton", {
+            Position = UDim2_fromOffset(0, 82),
+            Size = UDim2_new(1, 0, 0, 20),
+            BackgroundTransparency = 1,
+            Text = "",
+            ZIndex = 14,
+            Parent = centerCol,
+        })
+        local scrubTrack = UI.Create("Frame", {
+            AnchorPoint = Vector2_new(0, 0.5),
+            Position = UDim2_new(0, 0, 0.5, 0),
+            Size = UDim2_new(1, 0, 0, 5),
+            BorderSizePixel = 0,
+            ZIndex = 14,
+            Parent = scrubHit,
+        })
+        UI.Corner(scrubTrack, 3)
+        BindTheme(win, scrubTrack, { BackgroundColor3 = "SurfaceContainerHighest" })
+
+        local scrubFill = UI.Create("Frame", {
+            Size = UDim2_fromScale(0, 1),
+            BorderSizePixel = 0,
+            ZIndex = 15,
+            Parent = scrubTrack,
+        })
+        UI.Corner(scrubFill, 3)
+        BindTheme(win, scrubFill, { BackgroundColor3 = "Primary" })
+
+        local scrubThumb = UI.Create("Frame", {
+            AnchorPoint = Vector2_new(0.5, 0.5),
+            Position = UDim2_fromScale(0, 0.5),
+            Size = UDim2_fromOffset(4, 15),
+            BorderSizePixel = 0,
+            ZIndex = 16,
+            Parent = scrubTrack,
+        })
+        UI.Corner(scrubThumb, 3)
+        BindTheme(win, scrubThumb, { BackgroundColor3 = "Primary" })
+
+        local curTimeLbl = UI.Create("TextLabel", {
+            Position = UDim2_fromOffset(0, 100),
+            Size = UDim2_fromOffset(44, 14),
+            BackgroundTransparency = 1,
+            Font = Enum.Font.Code,
+            Text = "0:00",
+            TextSize = 10,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 13,
+            Parent = centerCol,
+        })
+        BindTheme(win, curTimeLbl, { TextColor3 = "OnSurfaceVariant" })
+
+        local durTimeLbl = UI.Create("TextLabel", {
+            AnchorPoint = Vector2_new(1, 0),
+            Position = UDim2_new(1, 0, 0, 100),
+            Size = UDim2_fromOffset(44, 14),
+            BackgroundTransparency = 1,
+            Font = Enum.Font.Code,
+            Text = "0:00",
+            TextSize = 10,
+            TextXAlignment = Enum.TextXAlignment.Right,
+            ZIndex = 13,
+            Parent = centerCol,
+        })
+        BindTheme(win, durTimeLbl, { TextColor3 = "OnSurfaceVariant" })
+
+        -- Bottom Pill Actions (Playlist, Source/Volume Pill, Loop)
+        local bottomRow = UI.Create("Frame", {
+            Position = UDim2_fromOffset(0, 118),
+            Size = UDim2_new(1, 0, 0, 24),
+            BackgroundTransparency = 1,
+            ZIndex = 13,
+            Parent = centerCol,
+        })
+        UI.List(bottomRow, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+
+        local listBtn = UI.Create("TextButton", {
+            Size = UDim2_fromOffset(26, 22),
+            AutoButtonColor = false,
+            Text = "",
+            ZIndex = 14,
+            Parent = bottomRow,
+        })
+        UI.Corner(listBtn, 7)
+        BindTheme(win, listBtn, { BackgroundColor3 = "SurfaceContainerHigh" })
+        local listIc = UI.Create("ImageLabel", {
+            AnchorPoint = Vector2_new(0.5, 0.5),
+            Position = UDim2_fromScale(0.5, 0.5),
+            Size = UDim2_fromOffset(13, 13),
+            BackgroundTransparency = 1,
+            ZIndex = 15,
+            Parent = listBtn,
+        })
+        BindTheme(win, listIc, { ImageColor3 = "OnSurfaceVariant" })
+        Icons.Apply(listIc, "list")
+
+        local sourcePill = UI.Create("TextButton", {
+            Size = UDim2_fromOffset(0, 22),
+            AutomaticSize = Enum.AutomaticSize.X,
+            AutoButtonColor = false,
+            Text = "",
+            ZIndex = 14,
+            Parent = bottomRow,
+        })
+        UI.Corner(sourcePill, 99)
+        UI.Padding(sourcePill, 0, 10, 0, 10)
+        BindTheme(win, sourcePill, { BackgroundColor3 = "PrimaryContainer" })
+
+        local spRow = UI.Create("Frame", {
+            Size = UDim2_fromScale(0, 1),
+            AutomaticSize = Enum.AutomaticSize.X,
+            BackgroundTransparency = 1,
+            ZIndex = 15,
+            Parent = sourcePill,
+        })
+        UI.List(spRow, Enum.FillDirection.Horizontal, 5, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+        local spIc = UI.Create("ImageLabel", {
+            Size = UDim2_fromOffset(12, 12),
+            BackgroundTransparency = 1,
+            ZIndex = 15,
+            Parent = spRow,
+        })
+        BindTheme(win, spIc, { ImageColor3 = "Primary" })
+        Icons.Apply(spIc, "music")
+        local spLbl = UI.Create("TextLabel", {
+            Size = UDim2_fromOffset(0, 18),
+            AutomaticSize = Enum.AutomaticSize.X,
+            BackgroundTransparency = 1,
+            Font = win.FontSemibold,
+            Text = (opts.SourceLabel or "MP3 Player") .. "  •  " .. tostring(math_floor(handle.Volume * 100)) .. "%",
+            TextSize = 11,
+            ZIndex = 15,
+            Parent = spRow,
+        })
+        BindTheme(win, spLbl, { TextColor3 = "OnPrimaryContainer" })
+
+        local loopBtn = UI.Create("TextButton", {
+            Size = UDim2_fromOffset(26, 22),
+            AutoButtonColor = false,
+            Text = "",
+            ZIndex = 14,
+            Parent = bottomRow,
+        })
+        UI.Corner(loopBtn, 7)
+        BindTheme(win, loopBtn, { BackgroundColor3 = "SurfaceContainerHigh" })
+        local loopIc = UI.Create("ImageLabel", {
+            AnchorPoint = Vector2_new(0.5, 0.5),
+            Position = UDim2_fromScale(0.5, 0.5),
+            Size = UDim2_fromOffset(13, 13),
+            BackgroundTransparency = 1,
+            ZIndex = 15,
+            Parent = loopBtn,
+        })
+        BindTheme(win, loopIc, { ImageColor3 = handle.Loop and "Primary" or "OnSurfaceVariant" })
+        Icons.Apply(loopIc, "repeat")
+
+        -- Collapsible Playlist Drawer inside the card
+        local playlistFrame = UI.Create("Frame", {
+            Size = UDim2_new(1, 0, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundTransparency = 1,
+            Visible = false,
+            LayoutOrder = 2,
+            ZIndex = 12,
+            Parent = rootStack,
+        })
+        UI.List(playlistFrame, Enum.FillDirection.Vertical, 4)
+
+        local playlistRows = {}
+        local function rebuildPlaylist()
+            for _, r in ipairs(playlistRows) do r:Destroy() end
+            table_clear(playlistRows)
+            for idx, tr in ipairs(handle.Tracks) do
+                local active = (idx == handle.CurrentIndex)
+                local rowBtn = UI.Create("TextButton", {
+                    Size = UDim2_new(1, 0, 0, 28),
+                    AutoButtonColor = false,
+                    Text = "",
+                    LayoutOrder = idx,
+                    ZIndex = 13,
+                    Parent = playlistFrame,
+                })
+                UI.Corner(rowBtn, 7)
+                UI.Padding(rowBtn, 0, 10, 0, 10)
+                BindTheme(win, rowBtn, { BackgroundColor3 = active and "PrimaryContainer" or "SurfaceContainerHigh" })
+                local rLbl = UI.Create("TextLabel", {
+                    Size = UDim2_new(1, -46, 1, 0),
+                    BackgroundTransparency = 1,
+                    Font = active and win.FontSemibold or win.FontRegular,
+                    Text = tostring(idx) .. ". " .. (tr.Title or "Track") .. " — " .. (tr.Artist or "Unknown"),
+                    TextSize = 11,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                    ZIndex = 14,
+                    Parent = rowBtn,
+                })
+                BindTheme(win, rLbl, { TextColor3 = active and "OnPrimaryContainer" or "OnSurface" })
+                local dLbl = UI.Create("TextLabel", {
+                    AnchorPoint = Vector2_new(1, 0),
+                    Position = UDim2_new(1, 0, 0, 0),
+                    Size = UDim2_fromOffset(40, 28),
+                    BackgroundTransparency = 1,
+                    Font = Enum.Font.Code,
+                    Text = formatTime(tr.Duration or 180),
+                    TextSize = 10,
+                    TextXAlignment = Enum.TextXAlignment.Right,
+                    ZIndex = 14,
+                    Parent = rowBtn,
+                })
+                BindTheme(win, dLbl, { TextColor3 = "OnSurfaceVariant" })
+                rowBtn.MouseButton1Click:Connect(function()
+                    handle:SetTrack(idx, true)
+                end)
+                table_insert(playlistRows, rowBtn)
+            end
+        end
+
+        -- Responsive hide mascot on very narrow widths
+        local function updateStageWidth()
+            local narrow = stage.AbsoluteSize.X > 0 and stage.AbsoluteSize.X < 410
+            mascotBox.Visible = not narrow
+            centerCol.Size = narrow and UDim2_new(1, -142, 1, -8) or UDim2_new(1, -242, 1, -8)
+        end
+        win._janitor:Add(stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateStageWidth))
+        updateStageWidth()
+
+        local function syncTrackVisuals()
+            local tr = getCurrentTrack()
+            titleLbl.Text = tr.Title or "Unknown Track"
+            artistLbl.Text = tr.Artist or "Unknown Artist"
+            local dur = (soundObj and soundObj.IsLoaded and soundObj.TimeLength > 0) and soundObj.TimeLength or (tr.Duration or 180)
+            durTimeLbl.Text = formatTime(dur)
+            curTimeLbl.Text = formatTime(handle.Position)
+            local ratio = dur > 0 and math_clamp(handle.Position / dur, 0, 1) or 0
+            scrubFill.Size = UDim2_fromScale(ratio, 1)
+            scrubThumb.Position = UDim2_fromScale(ratio, 0.5)
+            Icons.Apply(coverImg, tr.Cover or "music")
+            Icons.Apply(playIc, handle.Playing and "pause" or "play")
+            loopIc.ImageColor3 = handle.Loop and win.Theme.Primary or win.Theme.OnSurfaceVariant
+            spLbl.Text = (opts.SourceLabel or "MP3 Player") .. "  •  " .. tostring(math_floor(handle.Volume * 100)) .. "%"
+            if playlistOpen then
+                rebuildPlaylist()
+            end
+        end
+
+        local function loadCurrentSound(autoStart)
+            local tr = getCurrentTrack()
+            local asset = resolveSoundAsset(tr.SoundId)
+            if asset then
+                local s = ensureSound()
+                if s then
+                    s.SoundId = asset
+                    s.TimePosition = 0
+                    s.Volume = handle.Volume
+                    s.Looped = handle.Loop
+                    if autoStart then
+                        pcall(function() s:Play() end)
+                    else
+                        pcall(function() s:Pause() end)
+                    end
+                end
+            elseif soundObj then
+                pcall(function() soundObj:Stop() end)
+            end
+        end
+
+        function handle:Play()
+            self.Playing = true
+            local tr = getCurrentTrack()
+            if tr.SoundId then
+                local s = ensureSound()
+                if s and (s.SoundId == "" or s.SoundId ~= resolveSoundAsset(tr.SoundId)) then
+                    loadCurrentSound(true)
+                elseif s then
+                    pcall(function() s:Resume() end)
+                end
+            end
+            syncTrackVisuals()
+            if type(opts.OnPlay) == "function" then task_spawn(opts.OnPlay, tr, self.CurrentIndex) end
+            return self
+        end
+
+        function handle:Pause()
+            self.Playing = false
+            if soundObj then
+                pcall(function() soundObj:Pause() end)
+            end
+            for i = 1, BAR_COUNT do
+                TweenManager.Play(bars[i], Tweens.Fast, { Size = UDim2_fromOffset(3, 5) }, "viz_" .. i)
+            end
+            syncTrackVisuals()
+            if type(opts.OnPause) == "function" then task_spawn(opts.OnPause, getCurrentTrack(), self.CurrentIndex) end
+            return self
+        end
+
+        function handle:Toggle()
+            if self.Playing then return self:Pause() else return self:Play() end
+        end
+
+        function handle:SetTrack(idx, autoPlay)
+            if #self.Tracks == 0 then return self end
+            self.CurrentIndex = ((idx - 1) % #self.Tracks) + 1
+            self.Position = 0
+            local shouldPlay = autoPlay ~= nil and autoPlay or self.Playing
+            self.Playing = shouldPlay
+            loadCurrentSound(shouldPlay)
+            syncTrackVisuals()
+            if type(opts.OnTrackChanged) == "function" then task_spawn(opts.OnTrackChanged, getCurrentTrack(), self.CurrentIndex) end
+            return self
+        end
+
+        function handle:Next()
+            return self:SetTrack(self.CurrentIndex + 1, self.Playing)
+        end
+
+        function handle:Prev()
+            if self.Position > 4 then
+                return self:Seek(0)
+            end
+            return self:SetTrack(self.CurrentIndex - 1, self.Playing)
+        end
+
+        function handle:Seek(sec)
+            local tr = getCurrentTrack()
+            local dur = (soundObj and soundObj.IsLoaded and soundObj.TimeLength > 0) and soundObj.TimeLength or (tr.Duration or 180)
+            self.Position = math_clamp(tonumber(sec) or 0, 0, dur)
+            if soundObj and soundObj.IsLoaded then
+                pcall(function() soundObj.TimePosition = self.Position end)
+            end
+            syncTrackVisuals()
+            return self
+        end
+
+        function handle:SetVolume(vol)
+            self.Volume = math_clamp(tonumber(vol) or 0.7, 0, 1)
+            if soundObj then soundObj.Volume = self.Volume end
+            syncTrackVisuals()
+            return self
+        end
+
+        function handle:AddTrack(trackTbl)
+            if type(trackTbl) == "table" then
+                table_insert(self.Tracks, trackTbl)
+                if playlistOpen then rebuildPlaylist() end
+            end
+            return self
+        end
+
+        -- Controls Wiring
+        playBtn.MouseButton1Click:Connect(function()
+            if handle.Locked then return end
+            handle:Toggle()
+        end)
+        nextBtn.MouseButton1Click:Connect(function()
+            if handle.Locked then return end
+            handle:Next()
+        end)
+        prevBtn.MouseButton1Click:Connect(function()
+            if handle.Locked then return end
+            handle:Prev()
+        end)
+        loopBtn.MouseButton1Click:Connect(function()
+            if handle.Locked then return end
+            handle.Loop = not handle.Loop
+            if soundObj then soundObj.Looped = handle.Loop end
+            syncTrackVisuals()
+        end)
+        listBtn.MouseButton1Click:Connect(function()
+            playlistOpen = not playlistOpen
+            playlistFrame.Visible = playlistOpen
+            if playlistOpen then rebuildPlaylist() end
+        end)
+        sourcePill.MouseButton1Click:Connect(function()
+            if handle.Volume >= 0.9 then
+                handle:SetVolume(0.5)
+            elseif handle.Volume >= 0.4 then
+                handle:SetVolume(0)
+            else
+                handle:SetVolume(1)
+            end
+        end)
+
+        -- Scrubber Drag & Click
+        local scrubbing = false
+        local function scrubFromX(px)
+            local w = scrubTrack.AbsoluteSize.X
+            if w <= 0 then return end
+            local ratio = math_clamp((px - scrubTrack.AbsolutePosition.X) / w, 0, 1)
+            local tr = getCurrentTrack()
+            local dur = (soundObj and soundObj.IsLoaded and soundObj.TimeLength > 0) and soundObj.TimeLength or (tr.Duration or 180)
+            handle:Seek(ratio * dur)
+        end
+        scrubHit.InputBegan:Connect(function(inp)
+            if handle.Locked then return end
+            if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                scrubbing = true
+                scrubFromX(UI.GetPointerPos(inp))
+            end
+        end)
+        win._janitor:Add(Services.UserInputService.InputChanged:Connect(function(inp)
+            if scrubbing and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+                scrubFromX(UI.GetPointerPos(inp))
+            end
+        end))
+        win._janitor:Add(Services.UserInputService.InputEnded:Connect(function(inp)
+            if scrubbing and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
+                scrubbing = false
+            end
+        end))
+
+        -- Throttled 30Hz Visualizer & Playback Loop (sleeps at 0% CPU when paused or hidden)
+        local vizAccum, timeAccum, phase = 0, 0, 0
+        win._janitor:Add(Services.RunService.Heartbeat:Connect(function(dt)
+            if win._destroyed or not handle.Playing or not card.Visible or not win._visible then
+                return
+            end
+            phase = phase + dt * 5.2
+            vizAccum = vizAccum + dt
+            timeAccum = timeAccum + dt
+
+            if vizAccum >= 0.033 then
+                local step = vizAccum
+                vizAccum = 0
+                if opts.SpinCover ~= false then
+                    coverImg.Rotation = (coverImg.Rotation + step * 28) % 360
+                end
+                local loudness = (soundObj and soundObj.IsPlaying and soundObj.PlaybackLoudness > 0)
+                    and math_clamp(soundObj.PlaybackLoudness / 420, 0.15, 1)
+                    or 0.65
+
+                for i = 1, BAR_COUNT do
+                    local wave = 0.5 + 0.5 * math.sin(phase * 1.4 + i * 0.55) * math.cos(phase * 0.7 - i * 0.25)
+                    local h = 4 + math_floor(wave * 17 * loudness)
+                    bars[i].Size = UDim2_fromOffset(3, h)
+                end
+
+                if leftPaw and rightPaw then
+                    local beat = math.sin(phase * 2.1)
+                    leftPaw.Position = UDim2_fromOffset(2, beat > 0 and 24 or 31)
+                    rightPaw.Position = UDim2_fromOffset(64, beat <= 0 and 28 or 35)
+                elseif mascotImg then
+                    mascotRig.Position = UDim2_fromScale(0.5, 0.54 + math.sin(phase * 2.2) * 0.03)
+                end
+            end
+
+            if timeAccum >= 0.25 then
+                local elapsed = timeAccum
+                timeAccum = 0
+                local tr = getCurrentTrack()
+                local dur = (soundObj and soundObj.IsLoaded and soundObj.TimeLength > 0) and soundObj.TimeLength or (tr.Duration or 180)
+                if soundObj and soundObj.IsPlaying then
+                    handle.Position = soundObj.TimePosition
+                elseif not scrubbing then
+                    handle.Position = handle.Position + elapsed
+                end
+                if handle.Position >= dur then
+                    if handle.Loop then
+                        handle:Seek(0)
+                    else
+                        handle:Next()
+                        return
+                    end
+                end
+                curTimeLbl.Text = formatTime(handle.Position)
+                durTimeLbl.Text = formatTime(dur)
+                local ratio = dur > 0 and math_clamp(handle.Position / dur, 0, 1) or 0
+                scrubFill.Size = UDim2_fromScale(ratio, 1)
+                scrubThumb.Position = UDim2_fromScale(ratio, 0.5)
+            end
+        end))
+
+        loadCurrentSound(handle.Playing)
+        syncTrackVisuals()
+    end)
+
+    return handle
+end
+
+ContainerMixin.CreateMP3Player = ContainerMixin.CreateMusicPlayer
+
 -- WindUI-Compatible Method Aliases on ContainerMixin
 ContainerMixin.Button = ContainerMixin.CreateButton
 ContainerMixin.Toggle = ContainerMixin.CreateToggle
@@ -9377,5 +10223,7 @@ ContainerMixin.Callout = ContainerMixin.CreateCallout
 ContainerMixin.LiveGraph = ContainerMixin.CreateLiveGraph
 ContainerMixin.KeyValueTable = ContainerMixin.CreateKeyValueTable
 ContainerMixin.ImageCarousel = ContainerMixin.CreateImageCarousel
+ContainerMixin.MusicPlayer = ContainerMixin.CreateMusicPlayer
+ContainerMixin.MP3Player = ContainerMixin.CreateMusicPlayer
 
 return LazySunset
