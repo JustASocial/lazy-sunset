@@ -1894,88 +1894,309 @@ local function ShowDialogOnWindow(win, opts)
     return { Close = close }
 end
 
--- Fullscreen Lightbox for ImageCard & ImageCarousel
-local function ShowLightbox(win, imageAsset, title, desc)
+-- Compact Interactive Lightbox (Swipe/Browse, Magnifier Zoom+Pan, Ephemeral Pencil Sketch)
+local function ShowLightbox(win, imageOrList, arg2, arg3, arg4)
     local scrim = win._modalScrim
     scrim.Visible = true
-    TweenManager.Play(scrim, Tweens.Fast, { BackgroundTransparency = 0.22 }, "scrim")
+    TweenManager.Play(scrim, Tweens.Fast, { BackgroundTransparency = 0.28 }, "scrim")
+
+    local list, curIdx, fallbackTitle, onIdx
+    if type(imageOrList) == "table" and #imageOrList > 0 then
+        list = imageOrList
+        curIdx = math_clamp(tonumber(arg2) or 1, 1, #list)
+        fallbackTitle = arg3
+        onIdx = arg4
+    else
+        list = { { Image = imageOrList, Title = arg2, Desc = arg3 } }
+        curIdx = 1
+    end
 
     local container = UI.Create("Frame", {
         AnchorPoint = Vector2_new(0.5, 0.5),
         Position = UDim2_fromScale(0.5, 0.5),
-        Size = UDim2_fromScale(0.76, 0.78),
+        Size = UDim2_fromScale(0.62, 0.66),
+        ClipsDescendants = true,
         ZIndex = 130,
         Parent = scrim,
     })
-    UI.Corner(container, 18)
-    local stroke = UI.Stroke(container, nil, 1, 0.2)
+    UI.Corner(container, 16)
+    local stroke = UI.Stroke(container, nil, 1, 0.25)
     AttachSurfaceStyle(win, container, stroke, "SurfaceContainer", 0.04)
-    UI.Padding(container, 14, 14, 14, 14)
+    local cScale = UI.Create("UIScale", { Scale = 0.94, Parent = container })
+    TweenManager.Play(cScale, Tweens.Expressive, { Scale = 1 }, "lb_open")
 
-    local img = UI.Create("ImageLabel", {
-        Size = UDim2_new(1, 0, 1, (title or desc) and -54 or 0),
+    -- Top Toolbar (Title + Counter on left, Zoom + Pencil + Close on right)
+    local topBar = UI.Create("Frame", {
+        Position = UDim2_fromOffset(14, 10),
+        Size = UDim2_new(1, -28, 0, 32),
         BackgroundTransparency = 1,
-        ScaleType = Enum.ScaleType.Fit,
+        ZIndex = 134,
+        Parent = container,
+    })
+
+    local titleLbl = UI.Create("TextLabel", {
+        Size = UDim2_new(1, -132, 0, 20),
+        BackgroundTransparency = 1,
+        Font = Enum.Font.GothamBold,
+        Text = fallbackTitle or "",
+        TextSize = 14,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        ZIndex = 134,
+        Parent = topBar,
+    })
+    BindTheme(win, titleLbl, { TextColor3 = "OnSurface" })
+
+    local subLbl = UI.Create("TextLabel", {
+        Position = UDim2_fromOffset(0, 19),
+        Size = UDim2_new(1, -132, 0, 14),
+        BackgroundTransparency = 1,
+        Font = Enum.Font.Gotham,
+        Text = "",
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        ZIndex = 134,
+        Parent = topBar,
+    })
+    BindTheme(win, subLbl, { TextColor3 = "OnSurfaceVariant" })
+
+    local toolsRow = UI.Create("Frame", {
+        AnchorPoint = Vector2_new(1, 0.5),
+        Position = UDim2_new(1, 0, 0.5, 0),
+        Size = UDim2_fromOffset(124, 30),
+        BackgroundTransparency = 1,
+        ZIndex = 134,
+        Parent = topBar,
+    })
+    UI.List(toolsRow, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
+
+    local function makeToolBtn(iconSpec, fallbackTxt)
+        local b = UI.Create("TextButton", {
+            Size = UDim2_fromOffset(30, 30),
+            AutoButtonColor = false,
+            Font = Enum.Font.GothamBold,
+            Text = iconSpec and "" or (fallbackTxt or ""),
+            TextSize = 14,
+            ZIndex = 135,
+            Parent = toolsRow,
+        })
+        UI.Corner(b, 8)
+        local st = UI.Stroke(b, nil, 1, 0.55)
+        BindTheme(win, b, { BackgroundColor3 = "SurfaceContainerHigh", TextColor3 = "OnSurface" })
+        BindTheme(win, st, { Color = "OutlineVariant" })
+        local ic
+        if iconSpec then
+            ic = UI.Create("ImageLabel", {
+                AnchorPoint = Vector2_new(0.5, 0.5),
+                Position = UDim2_fromScale(0.5, 0.5),
+                Size = UDim2_fromOffset(15, 15),
+                BackgroundTransparency = 1,
+                ZIndex = 136,
+                Parent = b,
+            })
+            BindTheme(win, ic, { ImageColor3 = "OnSurface" })
+            Icons.Apply(ic, iconSpec)
+        end
+        return b, ic, st
+    end
+
+    local zoomBtn, zoomIc, zoomSt = makeToolBtn("search", nil)
+    local drawBtn, _, drawSt = makeToolBtn(nil, "✎")
+    local closeBtn = makeToolBtn("x", nil)
+
+    -- Viewport Stage (Pan + Zoom + Ephemeral Pencil Sketch Layer)
+    local stage = UI.Create("Frame", {
+        Position = UDim2_fromOffset(14, 48),
+        Size = UDim2_new(1, -28, 1, -62),
+        ClipsDescendants = true,
         ZIndex = 131,
         Parent = container,
     })
-    UI.Corner(img, 12)
-    Icons.Apply(img, imageAsset)
+    UI.Corner(stage, 12)
+    BindTheme(win, stage, { BackgroundColor3 = "SurfaceContainerLow" })
 
-    if title or desc then
-        local footer = UI.Create("Frame", {
-            AnchorPoint = Vector2_new(0, 1),
-            Position = UDim2_fromScale(0, 1),
-            Size = UDim2_new(1, 0, 0, 46),
-            BackgroundTransparency = 1,
-            ZIndex = 131,
-            Parent = container,
-        })
-        UI.List(footer, Enum.FillDirection.Vertical, 2, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-        if title and title ~= "" then
-            local tl = UI.Create("TextLabel", {
-                Size = UDim2_new(1, 0, 0, 20),
-                BackgroundTransparency = 1,
-                Font = Enum.Font.GothamBold,
-                Text = title,
-                TextSize = 15,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                ZIndex = 131,
-                Parent = footer,
-            })
-            BindTheme(win, tl, { TextColor3 = "OnSurface" })
-        end
-        if desc and desc ~= "" then
-            local dl = UI.Create("TextLabel", {
-                Size = UDim2_new(1, 0, 0, 18),
-                BackgroundTransparency = 1,
-                Font = Enum.Font.Gotham,
-                Text = desc,
-                TextSize = 12,
-                TextXAlignment = Enum.TextXAlignment.Left,
-                ZIndex = 131,
-                Parent = footer,
-            })
-            BindTheme(win, dl, { TextColor3 = "OnSurfaceVariant" })
-        end
+    local img = UI.Create("ImageLabel", {
+        AnchorPoint = Vector2_new(0.5, 0.5),
+        Position = UDim2_fromScale(0.5, 0.5),
+        Size = UDim2_fromScale(1, 1),
+        BackgroundTransparency = 1,
+        ScaleType = Enum.ScaleType.Fit,
+        ZIndex = 131,
+        Parent = stage,
+    })
+    local imgScale = UI.Create("UIScale", { Scale = 1, Parent = img })
+
+    local sketchLayer = UI.Create("Frame", {
+        Size = UDim2_fromScale(1, 1),
+        BackgroundTransparency = 1,
+        ZIndex = 132,
+        Parent = stage,
+    })
+
+    local interactHit = UI.Create("TextButton", {
+        Size = UDim2_fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Text = "",
+        ZIndex = 133,
+        Parent = stage,
+    })
+
+    local zoomLevels = { 1, 1.75, 2.5 }
+    local zoomIdx = 1
+    local drawMode = false
+    local lbAlive = true
+
+    local function syncToolVisuals()
+        local zoomed = zoomIdx > 1
+        zoomBtn.BackgroundColor3 = zoomed and win.Theme.PrimaryContainer or win.Theme.SurfaceContainerHigh
+        if zoomIc then zoomIc.ImageColor3 = zoomed and win.Theme.Primary or win.Theme.OnSurface end
+        zoomSt.Color = zoomed and win.Theme.Primary or win.Theme.OutlineVariant
+
+        drawBtn.BackgroundColor3 = drawMode and win.Theme.PrimaryContainer or win.Theme.SurfaceContainerHigh
+        drawBtn.TextColor3 = drawMode and win.Theme.Primary or win.Theme.OnSurface
+        drawSt.Color = drawMode and win.Theme.Primary or win.Theme.OutlineVariant
     end
 
-    local closeBtn = UI.Create("TextButton", {
-        AnchorPoint = Vector2_new(1, 0),
-        Position = UDim2_new(1, -4, 0, 4),
-        Size = UDim2_fromOffset(32, 32),
-        AutoButtonColor = false,
-        Text = "×",
-        Font = Enum.Font.GothamBold,
-        TextSize = 20,
-        ZIndex = 133,
-        Parent = container,
-    })
-    UI.Corner(closeBtn, 16)
-    BindTheme(win, closeBtn, { BackgroundColor3 = "SurfaceContainerHigh", TextColor3 = "OnSurface" })
+    local function showIndex(idx)
+        curIdx = ((idx - 1) % #list) + 1
+        local item = list[curIdx]
+        local src = type(item) == "table" and (item.Image or item[1]) or item
+        local t = type(item) == "table" and (item.Title or fallbackTitle) or (fallbackTitle or "Preview")
+        local d = type(item) == "table" and item.Desc or ""
+        Icons.Apply(img, src)
+        titleLbl.Text = (t or "Preview") .. (#list > 1 and ("  (" .. curIdx .. "/" .. #list .. ")") or "")
+        subLbl.Text = drawMode and "Pencil active — sketches fade automatically" or (zoomIdx > 1 and ("Zoom " .. zoomLevels[zoomIdx] .. "x — drag to pan") or d)
+        subLbl.Visible = subLbl.Text ~= ""
+        if onIdx then task_spawn(onIdx, curIdx) end
+    end
+
+    zoomBtn.MouseButton1Click:Connect(function()
+        zoomIdx = (zoomIdx % #zoomLevels) + 1
+        if zoomIdx > 1 then drawMode = false end
+        TweenManager.Play(imgScale, Tweens.Expressive, { Scale = zoomLevels[zoomIdx] }, "lb_zoom")
+        if zoomIdx == 1 then
+            TweenManager.Play(img, Tweens.Fast, { Position = UDim2_fromScale(0.5, 0.5) }, "lb_pan")
+        end
+        syncToolVisuals()
+        showIndex(curIdx)
+    end)
+
+    drawBtn.MouseButton1Click:Connect(function()
+        drawMode = not drawMode
+        syncToolVisuals()
+        showIndex(curIdx)
+    end)
+
+    -- Left / Right Gallery Navigation inside Lightbox
+    if #list > 1 then
+        local function makeNavArrow(isRight, iconName, delta)
+            local nb = UI.Create("TextButton", {
+                AnchorPoint = Vector2_new(isRight and 1 or 0, 0.5),
+                Position = UDim2_new(isRight and 1 or 0, isRight and -10 or 10, 0.5, 0),
+                Size = UDim2_fromOffset(34, 34),
+                AutoButtonColor = false,
+                BackgroundTransparency = 0.18,
+                Text = "",
+                ZIndex = 135,
+                Parent = stage,
+            })
+            UI.Corner(nb, 99)
+            local nst = UI.Stroke(nb, nil, 1, 0.35)
+            BindTheme(win, nb, { BackgroundColor3 = "SurfaceContainerHigh" })
+            BindTheme(win, nst, { Color = "OutlineVariant" })
+            local nic = UI.Create("ImageLabel", {
+                AnchorPoint = Vector2_new(0.5, 0.5),
+                Position = UDim2_fromScale(0.5, 0.5),
+                Size = UDim2_fromOffset(18, 18),
+                BackgroundTransparency = 1,
+                ZIndex = 136,
+                Parent = nb,
+            })
+            BindTheme(win, nic, { ImageColor3 = "OnSurface" })
+            Icons.Apply(nic, iconName)
+            nb.MouseButton1Click:Connect(function()
+                showIndex(curIdx + delta)
+            end)
+        end
+        makeNavArrow(false, "chevron-left", -1)
+        makeNavArrow(true, "chevron-right", 1)
+    end
+
+    -- Pan (when zoomed) or Ephemeral Pencil Sketch (fades & destroys after ~2.4s)
+    local isDown, lastX, lastY, panStartPos = false, 0, 0, nil
+    local function spawnStrokeSegment(x1, y1, x2, y2)
+        local dx, dy = x2 - x1, y2 - y1
+        local dist = math.sqrt(dx * dx + dy * dy)
+        if dist < 1.5 then return end
+        local seg = UI.Create("Frame", {
+            AnchorPoint = Vector2_new(0.5, 0.5),
+            Position = UDim2_fromOffset((x1 + x2) * 0.5, (y1 + y2) * 0.5),
+            Size = UDim2_fromOffset(dist + 2, 3),
+            Rotation = math.deg(math.atan2(dy, dx)),
+            BackgroundColor3 = win.Theme.Primary,
+            BorderSizePixel = 0,
+            ZIndex = 132,
+            Parent = sketchLayer,
+        })
+        UI.Corner(seg, 2)
+        task_delay(1.8, function()
+            if not lbAlive or not seg.Parent then return end
+            TweenManager.Play(seg, Tweens.Smooth, { BackgroundTransparency = 1 }, "lb_fade")
+            task_delay(0.45, function()
+                if seg and seg.Parent then seg:Destroy() end
+            end)
+        end)
+    end
+
+    interactHit.InputBegan:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+            isDown = true
+            local px, py = UI.GetPointerPos(inp)
+            lastX = px - stage.AbsolutePosition.X
+            lastY = py - stage.AbsolutePosition.Y
+            panStartPos = img.Position
+        end
+    end)
+
+    local moveConn = UserInputService.InputChanged:Connect(function(inp)
+        if not isDown or not lbAlive then return end
+        if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
+            local px, py = UI.GetPointerPos(inp)
+            local lx = px - stage.AbsolutePosition.X
+            local ly = py - stage.AbsolutePosition.Y
+            if drawMode then
+                spawnStrokeSegment(lastX, lastY, lx, ly)
+                lastX, lastY = lx, ly
+            elseif zoomIdx > 1 and panStartPos then
+                local sw = math_max(1, stage.AbsoluteSize.X)
+                local sh = math_max(1, stage.AbsoluteSize.Y)
+                local dx = (lx - lastX) / sw
+                local dy = (ly - lastY) / sh
+                local lim = (zoomLevels[zoomIdx] - 1) * 0.45
+                img.Position = UDim2_fromScale(
+                    math_clamp(panStartPos.X.Scale + dx, 0.5 - lim, 0.5 + lim),
+                    math_clamp(panStartPos.Y.Scale + dy, 0.5 - lim, 0.5 + lim)
+                )
+            end
+        end
+    end)
+
+    local endConn = UserInputService.InputEnded:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+            isDown = false
+        end
+    end)
+
+    showIndex(curIdx)
 
     local function close()
+        if not lbAlive then return end
+        lbAlive = false
+        if moveConn then moveConn:Disconnect() end
+        if endConn then endConn:Disconnect() end
         TweenManager.Play(scrim, Tweens.Fast, { BackgroundTransparency = 1 }, "scrim")
+        TweenManager.Play(cScale, Tweens.Fast, { Scale = 0.92 }, "lb_open")
         task_delay(0.16, function()
             if container and container.Parent then container:Destroy() end
             if #scrim:GetChildren() == 0 then
@@ -4395,6 +4616,11 @@ function LazySunset:CreateWindow(opts)
         _janitor = janitor,
         _destroyed = false,
     }
+    sg.Destroying:Connect(function()
+        if win and not win._destroyed and win.Destroy then
+            win:Destroy()
+        end
+    end)
 
     -- Main Window Shell
     local mainFrame = UI.Create("Frame", {
@@ -9022,44 +9248,43 @@ function ContainerMixin:CreateLiveGraph(opts)
             BindTheme(self._win, line, { BackgroundColor3 = "OutlineVariant" })
         end
 
-        local barsHolder = UI.Create("Frame", {
-            Size = UDim2_fromScale(1, 1),
+        local lineCanvas = UI.Create("Frame", {
+            Position = UDim2_fromOffset(10, 10),
+            Size = UDim2_new(1, -20, 1, -20),
             BackgroundTransparency = 1,
             ZIndex = 13,
             Parent = graphBg,
         })
-        UI.Padding(barsHolder, 8, 8, 6, 8)
-        UI.List(barsHolder, Enum.FillDirection.Horizontal, 3, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Bottom)
 
-        -- Pre-allocate pooled gradient bars + top peak cap (zero GC churn!)
-        local bars = {}
-        for i = 1, maxPoints do
-            local bar = UI.Create("Frame", {
-                Size = UDim2_new(1 / maxPoints, -3, 0.08, 0),
+        -- Pre-allocate pooled line segments + point dots (zero GC churn!)
+        local segments = {}
+        local dots = {}
+        for i = 1, maxPoints - 1 do
+            local seg = UI.Create("Frame", {
+                AnchorPoint = Vector2_new(0.5, 0.5),
+                Size = UDim2_fromOffset(0, 2),
                 BorderSizePixel = 0,
-                LayoutOrder = i,
+                Visible = false,
                 ZIndex = 13,
-                Parent = barsHolder,
+                Parent = lineCanvas,
             })
-            UI.Corner(bar, 3)
-            BindTheme(self._win, bar, { BackgroundColor3 = "Primary" })
-            UI.Create("UIGradient", {
-                Rotation = 90,
-                Transparency = NumberSequence_new({
-                    NumberSequenceKeypoint_new(0, 0.05),
-                    NumberSequenceKeypoint_new(1, 0.62),
-                }),
-                Parent = bar,
-            })
-            local cap = UI.Create("Frame", {
-                Size = UDim2_new(1, 0, 0, 2),
+            UI.Corner(seg, 2)
+            BindTheme(self._win, seg, { BackgroundColor3 = "Primary" })
+            segments[i] = seg
+        end
+        for i = 1, maxPoints do
+            local isLast = (i == maxPoints)
+            local dot = UI.Create("Frame", {
+                AnchorPoint = Vector2_new(0.5, 0.5),
+                Size = UDim2_fromOffset(isLast and 8 or 4, isLast and 8 or 4),
                 BorderSizePixel = 0,
-                ZIndex = 14,
-                Parent = bar,
+                Visible = false,
+                ZIndex = isLast and 15 or 14,
+                Parent = lineCanvas,
             })
-            UI.Corner(cap, 1)
-            BindTheme(self._win, cap, { BackgroundColor3 = "Secondary" })
-            bars[i] = { bar = bar, cap = cap }
+            UI.Corner(dot, 99)
+            BindTheme(self._win, dot, { BackgroundColor3 = isLast and "Secondary" or "Primary" })
+            dots[i] = dot
         end
 
         local function redraw()
@@ -9075,28 +9300,49 @@ function ContainerMixin:CreateLiveGraph(opts)
             end
             local lo = opts.Min or dataLo
             local hi = opts.Max or dataHi
+            if hi - lo < 1 then
+                lo = lo - 1
+                hi = hi + 1
+            end
             local span = math_max(1e-5, hi - lo)
+            local w = math_max(40, lineCanvas.AbsoluteSize.X)
+            local h = math_max(24, lineCanvas.AbsoluteSize.Y)
             local offset = maxPoints - count
+            local coords = {}
             for i = 1, maxPoints do
-                local entry = bars[i]
                 local valIdx = i - offset
+                local dot = dots[i]
                 if valIdx >= 1 then
-                    local norm = math_clamp((pts[valIdx] - lo) / span, 0.10, 1)
-                    TweenManager.Play(entry.bar, Tweens.Fast, {
-                        Size = UDim2_new(1 / maxPoints, -3, norm, 0),
-                        BackgroundTransparency = 0,
-                    }, "lg_bar_" .. i)
-                    entry.cap.Visible = true
+                    local norm = math_clamp((pts[valIdx] - lo) / span, 0.04, 0.96)
+                    local px = ((i - 1) / math_max(1, maxPoints - 1)) * w
+                    local py = (1 - norm) * h
+                    coords[i] = { x = px, y = py }
+                    dot.Position = UDim2_fromOffset(px, py)
+                    dot.Visible = (valIdx == count) or (i % 2 == 0)
                 else
-                    entry.bar.Size = UDim2_new(1 / maxPoints, -3, 0.06, 0)
-                    entry.bar.BackgroundTransparency = 0.82
-                    entry.cap.Visible = false
+                    dot.Visible = false
+                end
+            end
+            for i = 1, maxPoints - 1 do
+                local seg = segments[i]
+                local p1, p2 = coords[i], coords[i + 1]
+                if p1 and p2 then
+                    local dx = p2.x - p1.x
+                    local dy = p2.y - p1.y
+                    local dist = math.sqrt(dx * dx + dy * dy)
+                    seg.Position = UDim2_fromOffset((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5)
+                    seg.Size = UDim2_fromOffset(math_max(1, dist + 1), 2.5)
+                    seg.Rotation = math.deg(math.atan2(dy, dx))
+                    seg.Visible = true
+                else
+                    seg.Visible = false
                 end
             end
             minLbl.Text = "MIN " .. tostring(math_round(dataLo))
             avgLbl.Text = "AVG " .. tostring(math_round(sum / count))
             curLbl.Text = tostring(pts[count]) .. suffix
         end
+        self._win._janitor:Add(lineCanvas:GetPropertyChangedSignal("AbsoluteSize"):Connect(redraw))
 
         handle._redraw = redraw
         redraw()
@@ -9309,29 +9555,55 @@ function ContainerMixin:CreateImageCarousel(opts)
         UI.Padding(captionLbl, 0, 8, 0, 8)
         BindTheme(self._win, captionLbl, { BackgroundColor3 = "Surface", TextColor3 = "OnSurface" })
 
-        local function makeArrow(xScale, xOff, txt, delta)
+        local counterBadge = UI.Create("TextLabel", {
+            AnchorPoint = Vector2_new(1, 0),
+            Position = UDim2_new(1, -10, 0, 10),
+            Size = UDim2_fromOffset(0, 22),
+            AutomaticSize = Enum.AutomaticSize.X,
+            Font = Enum.Font.Code,
+            Text = "1 / " .. tostring(math_max(1, #images)),
+            TextSize = 11,
+            BackgroundTransparency = 0.25,
+            ZIndex = 14,
+            Parent = viewport,
+        })
+        UI.Corner(counterBadge, 99)
+        UI.Padding(counterBadge, 0, 9, 0, 9)
+        BindTheme(self._win, counterBadge, { BackgroundColor3 = "Surface", TextColor3 = "OnSurface" })
+
+        local function makeArrow(xScale, xOff, iconName, delta)
             local ab = UI.Create("TextButton", {
                 AnchorPoint = Vector2_new(delta < 0 and 0 or 1, 0.5),
                 Position = UDim2_new(xScale, xOff, 0.5, 0),
-                Size = UDim2_fromOffset(30, 30),
+                Size = UDim2_fromOffset(32, 32),
                 AutoButtonColor = false,
-                Font = Enum.Font.GothamBold,
-                Text = txt,
-                TextSize = 16,
-                BackgroundTransparency = 0.2,
+                Text = "",
+                BackgroundTransparency = 0.16,
                 ZIndex = 14,
                 Parent = viewport,
             })
-            UI.Corner(ab, 15)
-            BindTheme(self._win, ab, { BackgroundColor3 = "SurfaceContainerHigh", TextColor3 = "OnSurface" })
+            UI.Corner(ab, 99)
+            local ast = UI.Stroke(ab, nil, 1, 0.4)
+            BindTheme(self._win, ab, { BackgroundColor3 = "SurfaceContainerHigh" })
+            BindTheme(self._win, ast, { Color = "OutlineVariant" })
+            local aic = UI.Create("ImageLabel", {
+                AnchorPoint = Vector2_new(0.5, 0.5),
+                Position = UDim2_fromScale(0.5, 0.5),
+                Size = UDim2_fromOffset(16, 16),
+                BackgroundTransparency = 1,
+                ZIndex = 15,
+                Parent = ab,
+            })
+            BindTheme(self._win, aic, { ImageColor3 = "OnSurface" })
+            Icons.Apply(aic, iconName)
             ab.MouseButton1Click:Connect(function()
                 if #images == 0 then return end
                 local nextIdx = ((handle.Value - 1 + delta) % #images) + 1
                 handle:Set(nextIdx)
             end)
         end
-        makeArrow(0, 8, "‹", -1)
-        makeArrow(1, -8, "›", 1)
+        makeArrow(0, 8, "chevron-left", -1)
+        makeArrow(1, -8, "chevron-right", 1)
 
         local dotsRow = UI.Create("Frame", {
             Size = UDim2_new(1, 0, 0, 14),
@@ -9366,6 +9638,7 @@ function ContainerMixin:CreateImageCarousel(opts)
             Icons.Apply(imgBtn, src)
             captionLbl.Text = cap
             captionLbl.Visible = cap ~= ""
+            counterBadge.Text = tostring(i) .. " / " .. tostring(#images)
             for dIdx, d in ipairs(dots) do
                 local active = (dIdx == i)
                 TweenManager.Play(d, Tweens.Fast, {
@@ -9378,11 +9651,9 @@ function ContainerMixin:CreateImageCarousel(opts)
 
         imgBtn.MouseButton1Click:Connect(function()
             if #images == 0 then return end
-            local item = images[handle.Value] or images[1]
-            local src = type(item) == "table" and (item.Image or item[1]) or item
-            local t = type(item) == "table" and item.Title or handle.Title
-            local d = type(item) == "table" and item.Desc or ""
-            ShowLightbox(self._win, src, t, d)
+            ShowLightbox(self._win, images, handle.Value, handle.Title, function(newIdx)
+                handle:Set(newIdx)
+            end)
         end)
     end)
 
@@ -9454,12 +9725,20 @@ function ContainerMixin:CreateMusicPlayer(opts)
             snd.Name = "LazySunsetMusicPlayer"
             snd.Volume = handle.Volume
             snd.Looped = handle.Loop
-            snd.Parent = win._screenGui or GetService("SoundService")
+            snd.Parent = win.ScreenGui or GetService("SoundService")
             return snd
         end)
         if ok and s then
             soundObj = s
-            win._janitor:Add(soundObj)
+            win._janitor:Add(function()
+                if soundObj then
+                    pcall(function()
+                        soundObj:Stop()
+                        soundObj:Destroy()
+                    end)
+                    soundObj = nil
+                end
+            end)
             return soundObj
         end
         return nil
@@ -10318,8 +10597,8 @@ function ContainerMixin:CreateMusicPlayer(opts)
             end
         end))
 
-        -- Throttled 30Hz Visualizer & Playback Loop (sleeps at 0% CPU when paused or hidden)
-        local vizAccum, timeAccum, phase = 0, 0, 0
+        -- Throttled 30Hz Beat-Reactive Visualizer & Playback Loop (sleeps at 0% CPU when paused or hidden)
+        local vizAccum, timeAccum, phase, avgLoud, smoothBeat = 0, 0, 0, 60, 0
         win._janitor:Add(RunService.Heartbeat:Connect(function(dt)
             if win._destroyed or not handle.Playing or not card.Visible or not win.Visible then
                 return
@@ -10331,20 +10610,33 @@ function ContainerMixin:CreateMusicPlayer(opts)
             if vizAccum >= 0.033 then
                 local step = vizAccum
                 vizAccum = 0
-                if opts.SpinCover ~= false then
-                    coverImg.Rotation = (coverImg.Rotation + step * 28) % 360
+                local rawLoud = (soundObj and soundObj.IsPlaying) and soundObj.PlaybackLoudness or 0
+                if rawLoud > 0 then
+                    avgLoud = avgLoud * 0.88 + rawLoud * 0.12
+                    local spike = math_clamp((rawLoud - avgLoud) / math_max(32, avgLoud), 0, 1.35)
+                    smoothBeat = math_max(spike, smoothBeat * 0.78)
+                else
+                    smoothBeat = smoothBeat * 0.82
                 end
-                local loudness = (soundObj and soundObj.IsPlaying and soundObj.PlaybackLoudness > 0)
-                    and math_clamp(soundObj.PlaybackLoudness / 420, 0.15, 1)
-                    or 0.65
+                local loudness = rawLoud > 0 and math_clamp(rawLoud / 360, 0.08, 1) or 0.35
+
+                if opts.SpinCover ~= false then
+                    coverImg.Rotation = (coverImg.Rotation + step * (24 + smoothBeat * 36)) % 360
+                end
 
                 for i = 1, BAR_COUNT do
-                    local wave = 0.5 + 0.5 * math.sin(phase * 1.4 + i * 0.55) * math.cos(phase * 0.7 - i * 0.25)
-                    local h = 4 + math_floor(wave * 17 * loudness)
+                    local bandMod = 0.55 + 0.45 * math.sin(phase * 1.3 + i * 0.62)
+                    local energy = math_clamp(loudness * 0.75 + smoothBeat * 0.55, 0.08, 1.25)
+                    local h = 4 + math_floor(bandMod * energy * 18)
                     bars[i].Size = UDim2_fromOffset(3, h)
                 end
-                local pulse = 82 + math_floor(loudness * 10)
+
+                local ringSz = 74 + math_floor(smoothBeat * 6)
+                coverRing.Size = UDim2_fromOffset(ringSz, ringSz)
+                coverStroke.Transparency = math_clamp(0.32 - smoothBeat * 0.25, 0.04, 0.5)
+                local pulse = 82 + math_floor(loudness * 8 + smoothBeat * 18)
                 glowRing.Size = UDim2_fromOffset(pulse, pulse)
+                glowRing.BackgroundTransparency = math_clamp(0.86 - smoothBeat * 0.18, 0.58, 0.92)
             end
 
             if timeAccum >= 0.25 then
