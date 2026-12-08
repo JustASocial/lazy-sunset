@@ -9873,7 +9873,7 @@ function ContainerMixin:CreateMusicPlayer(opts)
         })
         BindTheme(win, volPctLbl, { TextColor3 = "OnSurfaceVariant" })
 
-        -- Collapsible Playlist Drawer inside the card
+        -- Collapsible Spotify Queue Drawer inside the card
         local playlistFrame = UI.Create("Frame", {
             Size = UDim2_new(1, 0, 0, 0),
             AutomaticSize = Enum.AutomaticSize.Y,
@@ -9883,41 +9883,109 @@ function ContainerMixin:CreateMusicPlayer(opts)
             ZIndex = 12,
             Parent = rootStack,
         })
-        UI.List(playlistFrame, Enum.FillDirection.Vertical, 4)
+        UI.List(playlistFrame, Enum.FillDirection.Vertical, 5)
+        local plScale = UI.Create("UIScale", { Scale = 1, Parent = playlistFrame })
 
         local playlistRows = {}
-        local function rebuildPlaylist()
+        local function rebuildPlaylist(animateIn)
             for _, r in ipairs(playlistRows) do r:Destroy() end
             table_clear(playlistRows)
+
+            local qHdr = UI.Create("Frame", {
+                Size = UDim2_new(1, 0, 0, 20),
+                BackgroundTransparency = 1,
+                LayoutOrder = 0,
+                ZIndex = 13,
+                Parent = playlistFrame,
+            })
+            local qTitle = UI.Create("TextLabel", {
+                Position = UDim2_fromOffset(4, 0),
+                Size = UDim2_new(1, -8, 1, 0),
+                BackgroundTransparency = 1,
+                Font = win.FontBold,
+                Text = "UP NEXT  •  " .. tostring(#handle.Tracks) .. " TRACKS",
+                TextSize = 10,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                ZIndex = 13,
+                Parent = qHdr,
+            })
+            BindTheme(win, qTitle, { TextColor3 = "OnSurfaceVariant" })
+            table_insert(playlistRows, qHdr)
+
             for idx, tr in ipairs(handle.Tracks) do
                 local active = (idx == handle.CurrentIndex)
                 local rowBtn = UI.Create("TextButton", {
-                    Size = UDim2_new(1, 0, 0, 28),
+                    Size = UDim2_new(1, 0, 0, 40),
                     AutoButtonColor = false,
+                    BackgroundTransparency = active and 0.12 or 0.35,
                     Text = "",
                     LayoutOrder = idx,
                     ZIndex = 13,
                     Parent = playlistFrame,
                 })
-                UI.Corner(rowBtn, 7)
-                UI.Padding(rowBtn, 0, 10, 0, 10)
+                UI.Corner(rowBtn, 9)
+                local rStroke = UI.Stroke(rowBtn, nil, 1, active and 0.35 or 0.72)
                 BindTheme(win, rowBtn, { BackgroundColor3 = active and "PrimaryContainer" or "SurfaceContainerHigh" })
-                local rLbl = UI.Create("TextLabel", {
-                    Size = UDim2_new(1, -46, 1, 0),
+                BindTheme(win, rStroke, { Color = active and "Primary" or "OutlineVariant" })
+
+                local activeBar = UI.Create("Frame", {
+                    AnchorPoint = Vector2_new(0, 0.5),
+                    Position = UDim2_new(0, 5, 0.5, 0),
+                    Size = UDim2_fromOffset(3, active and 18 or 0),
+                    BorderSizePixel = 0,
+                    Visible = active,
+                    ZIndex = 15,
+                    Parent = rowBtn,
+                })
+                UI.Corner(activeBar, 2)
+                BindTheme(win, activeBar, { BackgroundColor3 = "Primary" })
+
+                local thumb = UI.Create("ImageLabel", {
+                    AnchorPoint = Vector2_new(0, 0.5),
+                    Position = UDim2_new(0, active and 13 or 8, 0.5, 0),
+                    Size = UDim2_fromOffset(28, 28),
+                    BackgroundTransparency = 0.2,
+                    ScaleType = Enum.ScaleType.Crop,
+                    ZIndex = 14,
+                    Parent = rowBtn,
+                })
+                UI.Corner(thumb, 6)
+                BindTheme(win, thumb, { BackgroundColor3 = "SurfaceContainer" })
+                Icons.Apply(thumb, tr.Cover or "music")
+
+                local textX = active and 49 or 44
+                local rTitle = UI.Create("TextLabel", {
+                    Position = UDim2_fromOffset(textX, 5),
+                    Size = UDim2_new(1, -(textX + 46), 0, 16),
                     BackgroundTransparency = 1,
-                    Font = active and win.FontSemibold or win.FontRegular,
-                    Text = tostring(idx) .. ". " .. (tr.Title or "Track") .. " — " .. (tr.Artist or "Unknown"),
-                    TextSize = 11,
+                    Font = active and win.FontBold or win.FontSemibold,
+                    Text = tr.Title or "Track",
+                    TextSize = 12,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     TextTruncate = Enum.TextTruncate.AtEnd,
                     ZIndex = 14,
                     Parent = rowBtn,
                 })
-                BindTheme(win, rLbl, { TextColor3 = active and "OnPrimaryContainer" or "OnSurface" })
+                BindTheme(win, rTitle, { TextColor3 = active and "OnPrimaryContainer" or "OnSurface" })
+
+                local rArtist = UI.Create("TextLabel", {
+                    Position = UDim2_fromOffset(textX, 21),
+                    Size = UDim2_new(1, -(textX + 46), 0, 13),
+                    BackgroundTransparency = 1,
+                    Font = win.FontRegular,
+                    Text = tr.Artist or "Unknown Artist",
+                    TextSize = 10,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                    ZIndex = 14,
+                    Parent = rowBtn,
+                })
+                BindTheme(win, rArtist, { TextColor3 = "OnSurfaceVariant" })
+
                 local dLbl = UI.Create("TextLabel", {
-                    AnchorPoint = Vector2_new(1, 0),
-                    Position = UDim2_new(1, 0, 0, 0),
-                    Size = UDim2_fromOffset(40, 28),
+                    AnchorPoint = Vector2_new(1, 0.5),
+                    Position = UDim2_new(1, -10, 0.5, 0),
+                    Size = UDim2_fromOffset(38, 20),
                     BackgroundTransparency = 1,
                     Font = Enum.Font.Code,
                     Text = formatTime(tr.Duration or 180),
@@ -9926,7 +9994,24 @@ function ContainerMixin:CreateMusicPlayer(opts)
                     ZIndex = 14,
                     Parent = rowBtn,
                 })
-                BindTheme(win, dLbl, { TextColor3 = "OnSurfaceVariant" })
+                BindTheme(win, dLbl, { TextColor3 = active and "Primary" or "OnSurfaceVariant" })
+
+                rowBtn.MouseEnter:Connect(function()
+                    TweenManager.Play(rowBtn, Tweens.Instant, { BackgroundTransparency = active and 0.04 or 0.12 }, "pl_row")
+                    TweenManager.Play(rStroke, Tweens.Instant, { Transparency = active and 0.2 or 0.45 }, "pl_stroke")
+                    TweenManager.Play(thumb, Tweens.Fast, { Size = UDim2_fromOffset(30, 30) }, "pl_thumb")
+                end)
+                rowBtn.MouseLeave:Connect(function()
+                    TweenManager.Play(rowBtn, Tweens.Instant, { BackgroundTransparency = active and 0.12 or 0.35 }, "pl_row")
+                    TweenManager.Play(rStroke, Tweens.Instant, { Transparency = active and 0.35 or 0.72 }, "pl_stroke")
+                    TweenManager.Play(thumb, Tweens.Fast, { Size = UDim2_fromOffset(28, 28) }, "pl_thumb")
+                end)
+
+                if animateIn then
+                    rowBtn.BackgroundTransparency = 1
+                    TweenManager.Play(rowBtn, Tweens.Fast, { BackgroundTransparency = active and 0.12 or 0.35 }, "pl_in_" .. idx)
+                end
+
                 rowBtn.MouseButton1Click:Connect(function()
                     handle:SetTrack(idx, true)
                 end)
@@ -10098,9 +10183,20 @@ function ContainerMixin:CreateMusicPlayer(opts)
         end)
         listBtn.MouseButton1Click:Connect(function()
             playlistOpen = not playlistOpen
-            playlistFrame.Visible = playlistOpen
             TweenManager.Play(listIc, Tweens.Instant, { ImageColor3 = playlistOpen and win.Theme.Primary or win.Theme.OnSurfaceVariant }, "mp_list")
-            if playlistOpen then rebuildPlaylist() end
+            if playlistOpen then
+                playlistFrame.Visible = true
+                plScale.Scale = 0.95
+                rebuildPlaylist(true)
+                TweenManager.Play(plScale, Tweens.Expressive, { Scale = 1 }, "mp_pl_scale")
+            else
+                TweenManager.Play(plScale, Tweens.Instant, { Scale = 0.96 }, "mp_pl_scale")
+                task_delay(0.09, function()
+                    if not playlistOpen and playlistFrame.Parent then
+                        playlistFrame.Visible = false
+                    end
+                end)
+            end
         end)
         local lastNonZeroVol = handle.Volume > 0 and handle.Volume or 0.75
         muteBtn.MouseButton1Click:Connect(function()
@@ -10170,7 +10266,7 @@ function ContainerMixin:CreateMusicPlayer(opts)
         -- Throttled 30Hz Visualizer & Playback Loop (sleeps at 0% CPU when paused or hidden)
         local vizAccum, timeAccum, phase = 0, 0, 0
         win._janitor:Add(RunService.Heartbeat:Connect(function(dt)
-            if win._destroyed or not handle.Playing or not card.Visible or not win._visible then
+            if win._destroyed or not handle.Playing or not card.Visible or not win.Visible then
                 return
             end
             phase = phase + dt * 5.2
