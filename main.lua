@@ -1205,6 +1205,34 @@ local VALID_PACKS = {
     solar = true,
     sfsymbols = true,
     gravity = true,
+    material = true,
+}
+
+local MATERIAL_ALIASES = {
+    favorite = "heart",
+    delete = "trash-2",
+    content_copy = "copy",
+    account_circle = "user",
+    group = "users",
+    notifications = "bell",
+    play_arrow = "play",
+    skip_next = "skip-forward",
+    skip_previous = "skip-back",
+    volume_up = "volume-2",
+    volume_off = "volume-x",
+    chevron_right = "chevron-right",
+    chevron_left = "chevron-left",
+    expand_more = "chevron-down",
+    expand_less = "chevron-up",
+    close = "x",
+    add = "plus",
+    remove = "minus",
+    edit = "pencil",
+    visibility = "eye",
+    tune = "sliders",
+    bolt = "zap",
+    public = "globe",
+    warning = "alert-triangle",
 }
 
 local FALLBACK_ASSETS = {
@@ -1284,6 +1312,7 @@ function Icons.Parse(iconSpec)
     local colonIdx = string_find(iconSpec, ":")
     if colonIdx then
         local pack = string_lower(string_sub(iconSpec, 1, colonIdx - 1))
+        if pack == "md" or pack == "mat" then pack = "material" end
         local name = string_sub(iconSpec, colonIdx + 1)
         if VALID_PACKS[pack] then
             return pack, name
@@ -1310,6 +1339,8 @@ local function ApplyResolvedToLabel(label, iconData, packData)
     end
     if iconData.ImageRectPosition then
         label.ImageRectOffset = iconData.ImageRectPosition
+    elseif iconData.ImageRectOffset then
+        label.ImageRectOffset = iconData.ImageRectOffset
     else
         label.ImageRectOffset = Vector2_new(0, 0)
     end
@@ -1321,15 +1352,49 @@ function Icons.LoadPackAsync(packName)
     end
     Icons.LoadingPacks[packName] = true
     task_spawn(function()
-        local url = string_format(Icons.BaseUrl, packName)
-        local ok, body = Env.HttpGet(url)
         local loadedPack = nil
-        if ok and type(body) == "string" and type(loadstring) == "function" then
-            local fnOk, chunk = pcall(loadstring, body)
-            if fnOk and type(chunk) == "function" then
-                local runOk, result = pcall(chunk)
-                if runOk and type(result) == "table" then
-                    loadedPack = result
+        if packName == "material" then
+            local okObj, objs = pcall(function()
+                return game:GetObjects("rbxassetid://6045494621")
+            end)
+            if okObj and type(objs) == "table" and objs[1] then
+                local root = objs[1]
+                local parsedIcons = {}
+                local function scan(inst)
+                    if inst:IsA("ModuleScript") then
+                        local rOk, mod = pcall(require, inst)
+                        if rOk and type(mod) == "table" then
+                            for k, v in pairs(mod) do
+                                if type(k) == "string" and type(v) == "table" and (v.Image or v.AssetId) then
+                                    parsedIcons[string_lower(k)] = {
+                                        Image = v.Image or v.AssetId,
+                                        ImageRectSize = v.ImageRectSize,
+                                        ImageRectPosition = v.ImageRectPosition or v.ImageRectOffset,
+                                    }
+                                end
+                            end
+                        end
+                    end
+                    for _, ch in ipairs(inst:GetChildren()) do
+                        scan(ch)
+                    end
+                end
+                pcall(scan, root)
+                pcall(function() root:Destroy() end)
+                if next(parsedIcons) ~= nil then
+                    loadedPack = { Icons = parsedIcons }
+                end
+            end
+        else
+            local url = string_format(Icons.BaseUrl, packName)
+            local ok, body = Env.HttpGet(url)
+            if ok and type(body) == "string" and type(loadstring) == "function" then
+                local fnOk, chunk = pcall(loadstring, body)
+                if fnOk and type(chunk) == "function" then
+                    local runOk, result = pcall(chunk)
+                    if runOk and type(result) == "table" then
+                        loadedPack = result
+                    end
                 end
             end
         end
@@ -1342,7 +1407,8 @@ function Icons.LoadPackAsync(packName)
                 for i = 1, #pending do
                     local entry = pending[i]
                     if entry.label and entry.label.Parent ~= nil then
-                        local iconEntry = loadedPack.Icons and loadedPack.Icons[entry.name]
+                        local key = packName == "material" and string_lower(entry.name) or entry.name
+                        local iconEntry = loadedPack.Icons and (loadedPack.Icons[entry.name] or loadedPack.Icons[key])
                         if iconEntry then
                             ApplyResolvedToLabel(entry.label, iconEntry, loadedPack)
                         elseif type(loadedPack[entry.name]) == "string" then
@@ -1358,6 +1424,16 @@ function Icons.LoadPackAsync(packName)
             Icons.PendingLabels[packName] = nil
         end
     end)
+end
+
+function LazySunset:SetIconPack(packName)
+    local p = string_lower(tostring(packName or ""))
+    if p == "md" or p == "mat" then p = "material" end
+    if VALID_PACKS[p] then
+        Icons.DefaultPack = p
+        Icons.LoadPackAsync(p)
+    end
+    return self
 end
 
 function Icons.Apply(label, iconSpec)
@@ -1402,7 +1478,9 @@ function Icons.Apply(label, iconSpec)
         end
     end
 
-    local fb = FALLBACK_ASSETS[string_lower(value)] or FALLBACK_ASSETS.sparkles
+    local lowVal = string_lower(value)
+    local fbKey = MATERIAL_ALIASES[lowVal] or string_gsub(lowVal, "_", "-")
+    local fb = FALLBACK_ASSETS[fbKey] or FALLBACK_ASSETS.sparkles
     label.Image = fb
     label.ImageRectSize = Vector2_new(0, 0)
     label.ImageRectOffset = Vector2_new(0, 0)
