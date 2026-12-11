@@ -4290,6 +4290,18 @@ local function BuildElementCard(container, handle, height, hasCustomPadding)
     handle._stroke = stroke
     handle._highlightStroke = highlightStroke
     handle._lockOverlay = lockOverlay
+    local cardAnimScale = UI.Create("UIScale", { Scale = 0.97, Parent = card })
+    TweenManager.Play(cardAnimScale, Tweens.Fast, { Scale = 1 }, "card_in")
+    card.MouseEnter:Connect(function()
+        if stroke and stroke.Parent then
+            TweenManager.Play(stroke, Tweens.Instant, { Transparency = win.Mode == "Glass" and 0.42 or 0.16 }, "card_hv")
+        end
+    end)
+    card.MouseLeave:Connect(function()
+        if stroke and stroke.Parent then
+            TweenManager.Play(stroke, Tweens.Instant, { Transparency = win.Mode == "Glass" and 0.65 or 0.35 }, "card_hv")
+        end
+    end)
     return card
 end
 
@@ -4707,6 +4719,21 @@ function LazySunset:CreateWindow(opts)
         })
         BindTheme(win, ic, { ImageColor3 = isClose and "Error" or "OnSurfaceVariant" })
         Icons.Apply(ic, iconName)
+        local bScale = UI.Create("UIScale", { Scale = 1, Parent = b })
+        b.MouseEnter:Connect(function()
+            TweenManager.Play(bScale, Tweens.Expressive, { Scale = 1.09 }, "top_sc")
+            TweenManager.Play(st, Tweens.Instant, { Color = isClose and win.Theme.Error or win.Theme.Primary, Transparency = 0.15 }, "top_st")
+        end)
+        b.MouseLeave:Connect(function()
+            TweenManager.Play(bScale, Tweens.Fast, { Scale = 1 }, "top_sc")
+            TweenManager.Play(st, Tweens.Instant, { Color = win.Theme.OutlineVariant, Transparency = 0.4 }, "top_st")
+        end)
+        b.MouseButton1Down:Connect(function()
+            TweenManager.Play(bScale, Tweens.Instant, { Scale = 0.9 }, "top_sc")
+        end)
+        b.MouseButton1Up:Connect(function()
+            TweenManager.Play(bScale, Tweens.Expressive, { Scale = 1.09 }, "top_sc")
+        end)
         b.MouseButton1Click:Connect(onClick)
         return b
     end
@@ -5275,11 +5302,15 @@ function LazySunset:CreateWindow(opts)
         btn.MouseEnter:Connect(function()
             if not isTabActive then
                 TweenManager.Play(pillBg, Tweens.Instant, { BackgroundTransparency = 0.85 }, "tab_bg")
+                TweenManager.Play(ic, Tweens.Instant, { Position = UDim2_new(0, 15, 0.5, 0) }, "tab_ic_pos")
+                TweenManager.Play(lbl, Tweens.Instant, { Position = UDim2_new(0, 37, 0, 0) }, "tab_lbl_pos")
             end
         end)
         btn.MouseLeave:Connect(function()
             if not isTabActive then
                 TweenManager.Play(pillBg, Tweens.Instant, { BackgroundTransparency = 1 }, "tab_bg")
+                TweenManager.Play(ic, Tweens.Instant, { Position = UDim2_new(0, 12, 0.5, 0) }, "tab_ic_pos")
+                TweenManager.Play(lbl, Tweens.Instant, { Position = UDim2_new(0, 34, 0, 0) }, "tab_lbl_pos")
             end
         end)
 
@@ -5369,6 +5400,9 @@ function LazySunset:CreateWindow(opts)
         tabObj._sideBtn.setActive(true)
         tabObj._rootPage.Position = UDim2_fromOffset(14, 0)
         tabObj._rootPage.Visible = true
+        local pgScale = tabObj._rootPage:FindFirstChildOfClass("UIScale") or UI.Create("UIScale", { Scale = 0.985, Parent = tabObj._rootPage })
+        pgScale.Scale = 0.985
+        TweenManager.Play(pgScale, Tweens.Fast, { Scale = 1 }, "tab_scale")
         TweenManager.Play(tabObj._rootPage, Tweens.Fast, { Position = UDim2_fromOffset(0, 0) }, "tab_slide")
         pageTitleLbl.Text = tabObj.Title
         if tabObj._onSelected then
@@ -6071,10 +6105,13 @@ function ContainerMixin:CreateToggle(opts)
             })
             UI.Corner(thumb, 9)
 
+            local trackScale = UI.Create("UIScale", { Scale = 1, Parent = track })
             local function sync(val)
                 local on = val == true
                 local t = self._win.Theme
                 local acc, onAcc = getAccentColors(t)
+                trackScale.Scale = 0.93
+                TweenManager.Play(trackScale, Tweens.Expressive, { Scale = 1 }, "sw_tr_sc")
                 TweenManager.Play(track, Tweens.Fast, {
                     BackgroundColor3 = on and acc or t.SurfaceContainerHigh,
                 }, "sw_track")
@@ -6471,11 +6508,20 @@ function ContainerMixin:CreateDropdown(opts)
 
             local function closeMenu()
                 win._activeDropdownClose = nil
-                portal.Visible = false
-                if menu and menu.Parent then
-                    menu:Destroy()
-                end
                 TweenManager.Play(chev, Tweens.Fast, { Rotation = 0 }, "chev")
+                if menu and menu.Parent then
+                    local m = menu
+                    local ms = m:FindFirstChildOfClass("UIScale")
+                    if ms then
+                        TweenManager.Play(ms, Tweens.Instant, { Scale = 0.94 }, "drop_out")
+                    end
+                    task_delay(0.09, function()
+                        if m and m.Parent then m:Destroy() end
+                        if not win._activeDropdownClose then portal.Visible = false end
+                    end)
+                else
+                    portal.Visible = false
+                end
             end
             win._activeDropdownClose = closeMenu
             TweenManager.Play(chev, Tweens.Fast, { Rotation = 180 }, "chev")
@@ -8995,10 +9041,13 @@ function ContainerMixin:CreateAccordion(opts)
         UI.List(bodyFrame, Enum.FillDirection.Vertical, 8)
         acc._contentParent = bodyFrame
 
+        local bodyScale = UI.Create("UIScale", { Scale = 1, Parent = bodyFrame })
         acc._syncUI = function(isExp)
             local open = isExp == true
             if open then
                 acc:MountPending()
+                bodyScale.Scale = 0.97
+                TweenManager.Play(bodyScale, Tweens.Fast, { Scale = 1 }, "acc_sc")
             end
             bodyFrame.Visible = open
             TweenManager.Play(chev, Tweens.Fast, { Rotation = open and 180 or 0 }, "acc_chev")
